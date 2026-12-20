@@ -1,39 +1,38 @@
 # Prioriterad återställningskontroll – uppdaterad 2026-12-20
 
-Detta är en jämförelse mellan åtta Blogger-original i Markdown-arkivet och motsvarande HTML-sidor i GitHub `main`. Ordräkningen är gjord med samma tokeniseringsmetod för alla texter och ska ses som jämförelsevärden, inte som publiceringsmetadata.
+Jämförelsen omfattar åtta Blogger-original i Markdown-arkivet, nuvarande HTML-sidor i GitHub `main` och äldre arkivversioner. Ordräkningen är ungefärlig och gjord med samma tokeniseringsmetod där jämförelserna utförts. Olika verktyg kan skilja några ord.
 
 ## Jämförelse
 
-| Artikel | Blogger-original | Nuvarande HTML | Skillnad |
+| Artikel | Blogger-original | Nuvarande HTML | Äldre arkivversion |
 |---|---:|---:|---:|
-| Sex lögner om videovåld | 739 | 688 | -51 |
-| Människans gryning | 612 | 507 | -105 |
-| Vampyrer | 1 636 | 1 566 | -70 |
-| Riktigt otäcka filmer | 2 952 | 2 338 | -614 |
-| Dokumentärfilm | 1 517 | 591 | -926 |
-| Filmtips till Halloween | 498 | 50 | -448 |
-| Exploitation | 2 467 | 1 418 | -1 049 |
-| The Big Four | 1 362 | 746 | -616 |
+| Sex lögner om videovåld | 739 | 692 | 735 |
+| Människans gryning | 612 | 516 | 629 |
+| Vampyrer | 1 636 | 1 567 | 1 672 |
+| Riktigt otäcka filmer | 2 952 | 2 341 | 2 706 |
+| Dokumentärfilm | 1 517 | 592 | 1 503 |
+| Filmtips till Halloween | 498 | 53 | 392 |
+| Exploitation | 2 467 | 1 422 | 1 422 |
+| The Big Four | 1 362 | 754 | 1 348 |
 
-Samtliga åtta Blogger-original finns i den lokala exportmappen `vault_originaltexter`. Ingen av dessa åtta Markdown-filer innehåller inbäddade bild- eller länkreferenser. Det utesluter inte att bilder har funnits i andra äldre webbversioner.
+De äldre arkivversionerna finns på olika platser. Framför allt ligger flera av de äldre bloggtexterna samlade i `komedier_artiklar_om_film.html`; Filmtips till Halloween finns även i `statistik_och_lärdomar.html`. En ensam backup med samma titel är inte alltid rätt version.
 
-## Vad jämförelsen visar
+## Viktiga slutsatser
 
-- **Filmtips till Halloween:** Den nuvarande sidan är mycket kortare än Blogger-originalet. Den äldre HTML-backupen som kontrollerats har samma korta innehåll som den nuvarande sidan.
-- **Dokumentärfilm:** Den nuvarande sidan saknar stora delar av Blogger-originalet. Den äldre HTML-backupen är inte en alternativ kopia av samma text: den innehåller en annan, längre dokumentärfilmstext med annan disposition och annat innehåll. Den får inte användas som ersättare för Blogger-originalet utan separat redaktionellt beslut.
-- **Exploitation:** Blogger-originalet är cirka 1 049 ord längre än den nuvarande sidan. Den äldre HTML-backupen har i stort sett samma kortare text som den nuvarande sidan.
-- **Riktigt otäcka filmer:** Blogger-originalet är cirka 614 ord längre. Den äldre HTML-backupen har i stort sett samma kortare text som den nuvarande sidan.
-- **The Big Four:** Blogger-originalet är cirka 616 ord längre än nuvarande HTML.
-- **Människans gryning:** Blogger-originalet är cirka 105 ord längre. Jämförelsen visar bland annat saknade avslutande avsnitt.
-- **Vampyrer:** Blogger-originalet är cirka 70 ord längre. Den tydligaste skillnaden finns mot slutet av texten.
-- **Sex lögner om videovåld:** Blogger-originalet är cirka 51 ord längre. En del av avvikelsen gäller en hänvisning till en teaserposter; kontrollera om bildmaterial saknas i den nuvarande sidan.
+- **Dokumentärfilm:** Den nuvarande sidan är cirka 925 ord kortare än Blogger-originalet. En äldre version i `komedier_artiklar_om_film.html` är cirka 1 503 ord och ligger nära Blogger-originalets 1 517 ord. Den är en relevant jämförelsekälla, men innehåller vissa textförändringar och ska inte ersätta Blogger-originalet utan styckevis kontroll. En annan fristående fil med rubriken Dokumentärfilm innehåller en annan text och är inte samma artikel.
+- **The Big Four:** Den nuvarande sidan är cirka 608 ord kortare. Den äldre versionen i `komedier_artiklar_om_film.html` är cirka 1 348 ord och ligger nära Blogger-originalets 1 362 ord.
+- **Filmtips till Halloween:** Den nuvarande sidan är mycket kortare. En äldre version i `statistik_och_lärdomar.html` är cirka 392 ord, alltså betydligt mer än dagens 53 men fortfarande kortare än Blogger-originalet på cirka 498 ord. En annan äldre samlingssida innehåller en ännu kortare version.
+- **Riktigt otäcka filmer:** Den äldre samlingsversionen är cirka 2 706 ord, längre än nuvarande HTML men fortfarande cirka 246 ord kortare än Blogger-originalet.
+- **Människans gryning:** Den äldre samlingsversionen är cirka 629 ord och ligger nära Blogger-originalet. Den nuvarande sidan är kortare.
+- **Vampyrer:** Den äldre samlingsversionen är cirka 1 672 ord, nära Blogger-originalet. Den nuvarande sidan saknar bland annat avslutande text.
+- **Sex lögner om videovåld:** Den äldre samlingsversionen är cirka 735 ord, mycket nära Blogger-originalet på 739 ord. Den nuvarande sidan är kortare och saknar bland annat en textdel kopplad till en teaserposter.
+- **Exploitation:** Blogger-originalet är cirka 1 045 ord längre än både nuvarande HTML och den äldre fristående kopia som kontrollerats. Ett separat Word-underlag har också identifierats med annan omfattning; versionsval kräver jämförelse.
 
-## Versionsrisker
+## Källrisker
 
-- En äldre backup ska inte automatiskt betraktas som mer komplett eller mer korrekt än den nuvarande sidan.
-- Dokumentärfilm är en tydlig versionskonflikt: den äldre HTML-backupen och Blogger-originalet är olika texter.
-- Exploitation har tidigare även identifierats i ett separat Word-underlag med en annan omfattning. Det behöver jämföras innan en enda version utses till kanonisk.
-- Mondo Movie Madness – varför tittar vi? saknar en motsvarande fristående fil i den aktuella Blogger-Markdown-exporten. En äldre fullständig text finns i en samlings-HTML och behöver extraheras och jämföras separat.
+- Äldre HTML-samlingar har på vissa ställen förändrade ord, bland annat ersättningar som `una` och `many`. De ska betraktas som jämförelsekällor, inte som automatiskt korrekta original.
+- Ordräkning visar var vi ska titta, men avgör inte vilken textversion som är rätt.
+- Mondo Movie Madness – varför tittar vi? saknar motsvarande fristående fil i den aktuella Blogger-Markdown-exporten. En äldre fullständig text finns i en samlings-HTML och behöver extraheras och jämföras separat.
 
 ## Generator och test
 
@@ -44,20 +43,20 @@ Den aktuella parsern:
 - gör varje icke-tom källrad till ett stycke,
 - hanterar Markdown-rubriker och enkel fet/kursiv formatering via `rad_till_paragraf`.
 
-Ett lokalt parser-smoketest med de åtta exporterade textfilerna gav en artikelpost per fil och följande antal icke-tomma stycken: Dokumentärfilm 21, Exploitation 46, Filmtips 76, Människans gryning 21, Riktigt otäcka filmer 30, Sex lögner 14, The Big Four 24 och Vampyrer 24. Testet använde den äldre lokala projektkopian för parseranrop; det är inte ett fullständigt bygge med aktuell `main`.
+Ett lokalt parser-smoketest med åtta exporterade textfiler gav en artikelpost per fil och följande antal icke-tomma stycken: Dokumentärfilm 21, Exploitation 46, Filmtips 76, Människans gryning 21, Riktigt otäcka filmer 30, Sex lögner 14, The Big Four 24 och Vampyrer 24. Testet använde den äldre lokala projektkopian för parseranrop; det är inte ett fullständigt bygge med aktuell `main`.
 
 ## Återställningsstatus
 
-- `articles/Filmtips till Halloween.txt` finns i återställningsgrenen och har nu titelraden normaliserad till exakt Blogger-titel.
+- `articles/Filmtips till Halloween.txt` finns i återställningsgrenen och titelraden matchar nu Blogger-originalet exakt.
 - Övriga sju Blogger-original har jämförts, men har inte skrivits över i `articles/` ännu.
-- Åtta äldre HTML-filer hade tillfälligt kopierats till `recovery_sources/candidates/` för jämförelse. De är duplicerade kopior av befintliga GitHub-backuper och behövs inte som extra filer; originalbackuperna på `main` lämnas orörda.
+- Tillfälliga kopior av äldre HTML-filer har tagits bort från återställningsgrenen eftersom originalbackuperna redan finns kvar på `main`.
 - Ingen publicerad HTML-sida har ändrats.
 - Ingen ändring har gjorts i `main` eller i Vercels produktionsmiljö.
 
 ## Nästa säkra arbetsordning
 
-1. Bygg en fullständig jämförelse för varje artikel, inklusive styckeordning och saknade avsnitt.
-2. Avgör versionskonflikter, särskilt Dokumentärfilm och Exploitation.
+1. Jämför varje artikel stycke för stycke och fastställ vilken källa som är bäst.
+2. Avgör versionskonflikter, särskilt Exploitation.
 3. Lägg endast verifierade Blogger-original i `articles/` som separata källfiler.
 4. Kör generatorn isolerat från produktion och kontrollera HTML, navigation, kategorilistor och sökindex.
 5. Gör en enda samlad förhandsgranskning när en hel grupp artiklar är färdig.
