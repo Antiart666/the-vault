@@ -27,9 +27,16 @@ Jämförelsen nedan använder den separata Blogger-Markdown-exporten och den pub
 - Riktigt otäcka filmer har även en äldre HTML-kopia med annan ordmängd än Blogger-exporten. Kontrollera textens början, slut och styckeordning.
 - Mondo Movie Madness – varför tittar vi? Den nuvarande sidan är mycket kortare än en äldre fullständig artikel som finns inbäddad i en äldre samlings-HTML. Den behöver extraheras och jämföras separat; den finns inte som egen fil i den aktuella Blogger-Markdown-exporten.
 
+## Genomförd återställning i denna gren
+
+- `articles/Filmtips till Halloween.txt` är tillagd från Blogger-exporten `2009-10-08_Filmtips_till_Halloween.md`.
+- Endast exportens tre metadata-rader har tagits bort; artikeltexten är bevarad ordagrant. En lokal byte-för-byte-kontroll av Git-blobben bekräftade att filen i GitHub är identisk med den verifierade lokala textfilen.
+- Originaltexten är cirka 501 ord. Den nuvarande publicerade HTML-sidan har cirka 53 ord.
+- Parser-smoketest: en artikelpost skapades med 76 stycken. Full generering med aktuell `main` och visuell kontroll av resultatet återstår.
+
 ## Rekommenderad arbetsordning
 
-1. Filmtips till Halloween – stor och tydlig avvikelse samt en egen Blogger-källa.
+1. Filmtips till Halloween – källfil tillagd i återställningsgrenen; verifiera full generering och kontrollera att artikelmeny/sökindex pekar rätt.
 2. Dokumentärfilm – stor avvikelse, men först versionsjämförelse mellan tre källor.
 3. Exploitation – stor avvikelse och motstridiga Word/Blogger-underlag.
 4. Riktigt otäcka filmer – stor avvikelse och flera äldre versioner.
