@@ -17,4 +17,4 @@ The working archive contains a separate Blogger Markdown export and a separate f
 
 ## Current status
 
-No canonical article source has been added to `articles/` by this recovery branch. Draft transcriptions were removed because they had not yet been verified character-for-character against the source archive. No production files are changed by this branch.
+One canonical source has now been added to `articles/`: `Filmtips till Halloween.txt`. It was transcribed from the exact Blogger Markdown export `2009-10-08_Filmtips_till_Halloween.md`, with only the export metadata removed and a `Titel:` line added for the generator. The source body is 501 words. A parser smoke test using the available local project snapshot produced one article entry with 76 paragraph elements and preserved the first and final paragraphs. The live `main` generator has been inspected and uses the same source-file parsing approach; a full clean build against the current `main` checkout is still pending. No generated HTML has been added or changed by this branch.
