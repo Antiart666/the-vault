@@ -674,7 +674,16 @@ def write_site():
         return t.replace("[[BODY]]", body.replace("[[NAV_BTNS]]", nav_btns))
 
     # Protected files that should not be regenerated (to preserve manually maintained versions)
-    PROTECTED_FILES = {'the_dead_walk.html'}
+    PROTECTED_FILES = {
+        'the_dead_walk.html',
+        'allt_du_vill_veta_om_alejandro_jodorowsky.html',
+        'dokumentärfilm.html',
+        'exploitation_den_svårfångade_genren.html',
+        'filmtips_till_halloween.html',
+        'människans_gryning_full_av_monster_bystiga_tje.html',
+        'riktigt_otäcka_filmer.html',
+        'the_big_four_eller_en_thrashares_bekännelser.html',
+    }
     
     for item in site_data:
         # Skip protected files to avoid overwriting manually maintained content
