@@ -19,6 +19,7 @@ Den här mappen innehåller sju kompletta artikeltexter direkt från det uppladd
 - Artikelinnehållet är bevarat från Blogger-exporterna; det är inte omskrivet eller kompletterat med påhittad text.
 - Ordantalet är beräknat från respektive Markdown-export inklusive rubrik/metadata.
 - En kontroll av dessa sju exporter hittade inga fristående förekomster av `Many` eller `Una`.
-- Detta är en separat källmapp. De befintliga HTML-sidorna har inte ersatts i detta steg.
+- Mappen innehåller både originaltexterna som Markdown och separata, fristående HTML-versioner i `html/`.
+- HTML-versionerna är kompletta återgivningar av respektive Blogger-original. De är separata gransknings-/ersättningskandidater och har inte ersatt de befintliga artikelsidorna.
 - Arbetet ligger på grenen `vault/complete-article-restore-2026-12-21`. `main` och produktionswebbplatsen har inte ändrats.
 
