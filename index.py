@@ -683,6 +683,8 @@ def write_site():
         'människans_gryning_full_av_monster_bystiga_tje.html',
         'riktigt_otäcka_filmer.html',
         'the_big_four_eller_en_thrashares_bekännelser.html',
+        'c_uppsats_med_nytt_förord_2025.html',
+        'filmkompendie_bio_roxy_2001.html',
     }
     
     for item in site_data:
