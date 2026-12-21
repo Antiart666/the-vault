@@ -60,6 +60,13 @@ h1{font-size:2.25rem;line-height:1.2;text-align:center;margin:0 0 .4rem}
      // The Word file begins with a printed contents list; use the generated linked contents instead.
      for(const el of [...holder.children]){if(el===firstSection)break;el.remove();}
    }
+   const usedIds=new Map();
+   for(const heading of holder.querySelectorAll("h2")){
+     const base=heading.id||"section";
+     const count=(usedIds.get(base)||0)+1;
+     usedIds.set(base,count);
+     if(count>1) heading.id=base+"-"+count;
+   }
    const heads=[...holder.querySelectorAll("h2")];
    const list=document.getElementById("toc-list");
    heads.forEach((h,i)=>{if(!h.id)h.id="section-"+(i+1);const li=document.createElement("li");const a=document.createElement("a");a.href="#"+h.id;a.textContent=h.textContent;li.appendChild(a);list.appendChild(li);});
