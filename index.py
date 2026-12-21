@@ -673,7 +673,8 @@ def write_site():
         nav_btns = '<div class="page-nav"><a id="prevBtn" class="nav-btn hidden">← föregående</a><a id="nextBtn" class="nav-btn hidden">nästa →</a></div>' if show_btns else ''
         return t.replace("[[BODY]]", body.replace("[[NAV_BTNS]]", nav_btns))
 
-    # Protected files that should not be regenerated (to preserve manually maintained versions)
+    # Protected files must never be regenerated: they contain manually maintained
+    # or restored material. Validate their presence before writing ANY generated file.
     PROTECTED_FILES = {
         'the_dead_walk.html',
         'allt_du_vill_veta_om_alejandro_jodorowsky.html',
@@ -686,7 +687,13 @@ def write_site():
         'c_uppsats_med_nytt_förord_2025.html',
         'filmkompendie_bio_roxy_2001.html',
     }
-    
+    missing_protected = sorted(name for name in PROTECTED_FILES if not os.path.isfile(name))
+    if missing_protected:
+        raise FileNotFoundError(
+            "Site generation aborted before writing files. Protected pages are missing: "
+            + ", ".join(missing_protected)
+        )
+
     for item in site_data:
         # Skip protected files to avoid overwriting manually maintained content
         if item['fname'] in PROTECTED_FILES:
