@@ -20,6 +20,19 @@ EXTRA_CATEGORY_DIRS = {
     'Information om The Vault': ['vault_info'],
 }
 
+# These two collections are presented as continuous reading documents.
+# Their original Word files are rendered with section navigation by the reader pages.
+READING_ROOMS = {
+    'Filmhistoria': {
+        'title': 'Filmkompendiet Bio Roxy 2001 – komplett läsversion',
+        'fname': 'filmkompendie_2001_av_christer_persson_och_anne_ha.html',
+    },
+    'Uppsats': {
+        'title': 'Sensationsfilmer och mondofilmer – komplett uppsats',
+        'fname': 'sensationsfilmer_och_mondofilmer_en_genomgång_av.html',
+    },
+}
+
 # Recensioner ursprungligen publicerade på SweGore (matchas på normaliserad titel i gemener)
 SWEGORE_TITLES = {
     'black christmas',
@@ -569,7 +582,7 @@ def write_site():
     nav_categories.append('Information om The Vault')
 
     for cat in nav_categories:
-        items = [d for d in site_data if d['cat'] == cat] if cat != 'Pressklipp' else pressklipp
+        items = ([READING_ROOMS[cat]] if cat in READING_ROOMS else ([d for d in site_data if d['cat'] == cat] if cat != 'Pressklipp' else pressklipp))
         if items:
             nav_html += f'<li class="nav-item"><a href="#">{cat.lower()} ▼</a><div class="dropdown-content">'
             for item in items: nav_html += f'<a href="{item["fname"]}">{item["title"][:35]}</a>'
@@ -716,7 +729,7 @@ def write_site():
             f.write(render(f'<div class="reading-room"><h1>{p["title"]}</h1>{media}[[NAV_BTNS]]</div>'))
 
     for cat in CATEGORIES + (['Pressklipp'] if pressklipp else []):
-        items = [d for d in site_data if d['cat'] == cat] if cat != 'Pressklipp' else pressklipp
+        items = ([READING_ROOMS[cat]] if cat in READING_ROOMS else ([d for d in site_data if d['cat'] == cat] if cat != 'Pressklipp' else pressklipp))
         if items:
             list_html = "".join([f'<div style="margin-bottom:15px; border-bottom:1px solid rgba(0,0,0,0.05); padding-bottom:5px;"><a href="{i["fname"]}" style="color:var(--text-dark); text-decoration:none; font-weight:600;">{i["title"]}</a></div>' for i in items])
             with open(f"cat_{slugify(cat)}", "w", encoding="utf-8") as f: f.write(render(f'<div class="reading-room"><h1>{cat.lower()}</h1>{list_html}[[NAV_BTNS]]</div>', show_btns=False))
