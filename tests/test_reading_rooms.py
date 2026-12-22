@@ -81,6 +81,25 @@ class ReadingRoomsTests(unittest.TestCase):
                 build_room(category, ROOT / source, page)
                 self.assertEqual(page.read_text(encoding='utf-8'), original)
 
+    def test_readers_use_site_navigation_without_download_links(self):
+        home = (ROOT / 'index.html').read_text(encoding='utf-8')
+        site_nav = re.search(r'<nav class="main-nav">.*?</nav>', home, re.DOTALL).group()
+        mobile_nav = re.search(
+            r'<div id="mobileMenuOverlay">.*?</div></div>', home, re.DOTALL
+        ).group()
+        for category, (_, output) in ROOMS.items():
+            with self.subTest(category=category):
+                page = (ROOT / output).read_text(encoding='utf-8')
+                self.assertIn(site_nav, page)
+                self.assertIn(mobile_nav, page)
+                self.assertIn('<div class="reading-room"><h1>', page)
+                self.assertIn('background-image: url(\'background.jpg\')', page)
+                self.assertIn('position: sticky; top: 0', page)
+                self.assertIn('scroll-margin-top:130px', page)
+                self.assertIn('scroll-margin-top:100px', page)
+                self.assertNotRegex(page, r'href=["\'][^"\']*\.docx')
+                self.assertNotIn('Till The Vaults startsida', page)
+
     def test_generated_search_routes_resolve_to_section_anchors(self):
         rooms = {cat: index.reading_room_items(cat) for cat in ROOMS}
         entries = index.process_manus()
