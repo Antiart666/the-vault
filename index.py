@@ -33,6 +33,40 @@ READING_ROOMS = {
     },
 }
 
+def reading_room_items(cat):
+    room = READING_ROOMS[cat]
+    with open(room['fname'], encoding='utf-8') as f:
+        page = f.read()
+    toc = re.search(r'<ol id="toc-list">(.*?)</ol>', page, re.DOTALL)
+    if not toc:
+        raise ValueError(f"Missing section navigation in {room['fname']}")
+    links = re.findall(r'<a href="#([a-z0-9-]+)">(.*?)</a>', toc.group(1))
+    if not links:
+        raise ValueError(f"Empty section navigation in {room['fname']}")
+    return [room] + [
+        {'title': html.unescape(title), 'fname': f"{room['fname']}#{anchor}"}
+        for anchor, title in links
+    ]
+
+def reading_room_routes(site_data, room_items):
+    targets = {}
+    for cat, items in room_items.items():
+        titles = {}
+        raw_titles = {}
+        for item in items[1:]:
+            key = normalize_title_for_category(cat, item['title']).lower()
+            titles.setdefault(key, item['fname'])
+            raw_titles.setdefault(item['title'].strip().lower(), item['fname'])
+        for item in site_data:
+            if item['cat'] != cat:
+                continue
+            key = normalize_title_for_category(cat, item['title']).lower()
+            target = titles.get(key) or raw_titles.get(item['title'].strip().lower())
+            if target is None:
+                raise ValueError(f"Missing reading-room anchor for {cat}: {item['title']}")
+            targets[item['fname']] = target
+    return targets
+
 # Recensioner ursprungligen publicerade på SweGore (matchas på normaliserad titel i gemener)
 SWEGORE_TITLES = {
     'black christmas',
@@ -571,6 +605,8 @@ def write_site():
     filmlista = read_filmlista()
     pressklipp = process_pressklipp()
     all_content_slugs = [d['fname'] for d in site_data] + [p['fname'] for p in pressklipp]
+    room_items = {cat: reading_room_items(cat) for cat in READING_ROOMS}
+    room_routes = reading_room_routes(site_data, room_items)
     
     nav_html = '<li class="nav-item"><a href="index.html">hem</a></li><li class="nav-item"><a href="arkiv.html">sök</a></li>'
     
@@ -582,12 +618,13 @@ def write_site():
     nav_categories.append('Information om The Vault')
 
     for cat in nav_categories:
-        items = ([READING_ROOMS[cat]] if cat in READING_ROOMS else ([d for d in site_data if d['cat'] == cat] if cat != 'Pressklipp' else pressklipp))
+        items = (room_items[cat] if cat in READING_ROOMS else ([d for d in site_data if d['cat'] == cat] if cat != 'Pressklipp' else pressklipp))
         if items:
             nav_html += f'<li class="nav-item"><a href="#">{cat.lower()} ▼</a><div class="dropdown-content">'
-            for item in items: nav_html += f'<a href="{item["fname"]}">{item["title"][:35]}</a>'
+            for item in items: nav_html += f'<a href="{html.escape(item["fname"], quote=True)}">{html.escape(item["title"][:35])}</a>'
             nav_html += '</div></li>'
-            mobile_grid_html += f'<a href="cat_{slugify(cat)}" class="mobile-tile">{cat.lower()}</a>'
+            mobile_href = READING_ROOMS[cat]['fname'] if cat in READING_ROOMS else f'cat_{slugify(cat)}'
+            mobile_grid_html += f'<a href="{html.escape(mobile_href, quote=True)}" class="mobile-tile">{cat.lower()}</a>'
 
     if filmlista:
         nav_html += '<li class="nav-item"><a href="the_vault.html" onclick="return goToVault(event);">the vault</a></li>'
@@ -647,7 +684,7 @@ def write_site():
     document.getElementById("filmCardOverlay").onclick = closeCard;
 
     const allPages = [[SLUGS]];
-    const currentPath = window.location.pathname.split('/').pop() || 'index.html';
+    const currentPath = decodeURIComponent(window.location.pathname.split('/').pop() || 'index.html');
     const currentIndex = allPages.indexOf(currentPath);
     window.onload = function() {
         if (currentPath === 'the_vault.html' && !(hasVaultAccess() || requestVaultAccess())) {
@@ -655,8 +692,8 @@ def write_site():
             return;
         }
         const p = document.getElementById('prevBtn'); const n = document.getElementById('nextBtn');
-        if (currentIndex > 0 && p) { p.href = allPages[currentIndex-1]; p.classList.remove('hidden'); }
-        if (currentIndex < allPages.length-1 && currentIndex !== -1 && n) { n.href = allPages[currentIndex+1]; n.classList.remove('hidden'); }
+        if (currentIndex > 0 && p) { p.href = readingRoomRoutes[allPages[currentIndex-1]] || allPages[currentIndex-1]; p.classList.remove('hidden'); }
+        if (currentIndex < allPages.length-1 && currentIndex !== -1 && n) { n.href = readingRoomRoutes[allPages[currentIndex+1]] || allPages[currentIndex+1]; n.classList.remove('hidden'); }
     };
 
     function filterVault() {
@@ -666,6 +703,7 @@ def write_site():
     }
 
     const db = [[DB_JSON]];
+    const readingRoomRoutes = [[ROOM_ROUTES_JSON]];
     function doSearch() {
         const q = document.getElementById("searchInput").value.toLowerCase();
         const res = document.getElementById("results");
@@ -675,14 +713,14 @@ def write_site():
             hits.forEach(d => {
                 const cleanText = d.content.replace(/<[^>]*>?/gm, ' ');
                 const snippet = cleanText.length > 160 ? cleanText.substring(0, 160) + "..." : cleanText;
-                res.innerHTML += `<div style="background:rgba(255,255,255,0.95); padding:25px; margin-bottom:20px; border-radius:10px; box-shadow:0 8px 20px rgba(0,0,0,0.4);"><a href="${d.fname}" style="color:black; font-weight:bold; text-decoration:none; font-size:1.3rem; font-family:'Playfair Display', serif;">${d.title}</a><div style="color:var(--accent); font-size:0.75rem; margin-top:5px; font-weight:600; text-transform:uppercase; letter-spacing:1px;">${d.cat}</div><p style="color:#444; font-size:0.95rem; margin-top:10px; line-height:1.5;">${snippet}</p></div>`;
+                res.innerHTML += `<div style="background:rgba(255,255,255,0.95); padding:25px; margin-bottom:20px; border-radius:10px; box-shadow:0 8px 20px rgba(0,0,0,0.4);"><a href="${readingRoomRoutes[d.fname] || d.fname}" style="color:black; font-weight:bold; text-decoration:none; font-size:1.3rem; font-family:'Playfair Display', serif;">${d.title}</a><div style="color:var(--accent); font-size:0.75rem; margin-top:5px; font-weight:600; text-transform:uppercase; letter-spacing:1px;">${d.cat}</div><p style="color:#444; font-size:0.95rem; margin-top:10px; line-height:1.5;">${snippet}</p></div>`;
             });
         }
     }
     </script></body></html>"""
 
     def render(body, show_btns=True):
-        t = master_template.replace("[[SITENAME]]", SITE_NAME).replace("[[CSS]]", CSS_CODE).replace("[[NAV]]", nav_html).replace("[[MOBILE_NAV]]", mobile_grid_html).replace("[[SLUGS]]", json.dumps(all_content_slugs)).replace("[[FILM_DB_JSON]]", json.dumps(filmlista)).replace("[[DB_JSON]]", json.dumps(site_data)).replace("[[VAULT_PASSWORD_JSON]]", json.dumps(VAULT_PASSWORD))
+        t = master_template.replace("[[SITENAME]]", SITE_NAME).replace("[[CSS]]", CSS_CODE).replace("[[NAV]]", nav_html).replace("[[MOBILE_NAV]]", mobile_grid_html).replace("[[SLUGS]]", json.dumps(all_content_slugs)).replace("[[FILM_DB_JSON]]", json.dumps(filmlista)).replace("[[DB_JSON]]", json.dumps(site_data)).replace("[[ROOM_ROUTES_JSON]]", json.dumps(room_routes)).replace("[[VAULT_PASSWORD_JSON]]", json.dumps(VAULT_PASSWORD))
         nav_btns = '<div class="page-nav"><a id="prevBtn" class="nav-btn hidden">← föregående</a><a id="nextBtn" class="nav-btn hidden">nästa →</a></div>' if show_btns else ''
         return t.replace("[[BODY]]", body.replace("[[NAV_BTNS]]", nav_btns))
 

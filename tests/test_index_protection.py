@@ -50,6 +50,8 @@ class GeneratorProtectionTests(unittest.TestCase):
         with patch.object(index, 'process_manus', return_value=items), \
              patch.object(index, 'read_filmlista', return_value=[{'Titel': 'Film', 'År': '2000', 'id': 'film'}]), \
              patch.object(index, 'process_pressklipp', return_value=press), \
+             patch.object(index, 'reading_room_items', side_effect=lambda cat: [index.READING_ROOMS[cat]]), \
+             patch.object(index, 'reading_room_routes', return_value={}), \
              patch.object(index.os.path, 'isfile', return_value=True), \
              patch('builtins.open', files):
             index.write_site()
@@ -65,6 +67,8 @@ class GeneratorProtectionTests(unittest.TestCase):
         with patch.object(index, 'process_manus', return_value=[]), \
              patch.object(index, 'read_filmlista', return_value=[]), \
              patch.object(index, 'process_pressklipp', return_value=[]), \
+             patch.object(index, 'reading_room_items', side_effect=lambda cat: [index.READING_ROOMS[cat]]), \
+             patch.object(index, 'reading_room_routes', return_value={}), \
              patch.object(index.os.path, 'isfile', side_effect=lambda name: name != 'vampyrer.html'), \
              patch('builtins.open', files):
             with self.assertRaisesRegex(FileNotFoundError, 'vampyrer.html'):

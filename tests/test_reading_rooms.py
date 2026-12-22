@@ -1,0 +1,119 @@
+import html
+import json
+import re
+import tempfile
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+
+from docx import Document
+
+import index
+from scripts.build_reading_rooms import ROOT, ROOMS, build_room, heading_label
+
+
+class ReadingRoomParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.ids = []
+        self.headings = []
+        self.links = []
+        self.paragraphs = []
+        self.in_article = False
+        self.in_toc = False
+        self.current = None
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if 'id' in attrs:
+            self.ids.append(attrs['id'])
+        if tag == 'article' and attrs.get('id') == 'document':
+            self.in_article = True
+        if tag == 'ol' and attrs.get('id') == 'toc-list':
+            self.in_toc = True
+        if self.in_toc and tag == 'a':
+            self.links.append(attrs['href'])
+        if self.in_article and tag in ('p', 'h2', 'li'):
+            self.current = [tag, attrs.get('id'), '']
+
+    def handle_data(self, data):
+        if self.current is not None:
+            self.current[2] += data
+
+    def handle_endtag(self, tag):
+        if self.current is not None and tag == self.current[0]:
+            kind, anchor, text = self.current
+            self.paragraphs.append(text)
+            if kind == 'h2':
+                self.headings.append(anchor)
+            self.current = None
+        if tag == 'article':
+            self.in_article = False
+        if tag == 'ol' and self.in_toc:
+            self.in_toc = False
+
+
+class ReadingRoomsTests(unittest.TestCase):
+    def test_complete_source_in_order_with_unique_linked_headings(self):
+        for category, (source, output) in ROOMS.items():
+            with self.subTest(category=category):
+                document = Document(ROOT / source)
+                page = (ROOT / output).read_text(encoding='utf-8')
+                parser = ReadingRoomParser()
+                parser.feed(page)
+                self.assertEqual(parser.paragraphs, [p.text for p in document.paragraphs])
+                self.assertEqual(len(parser.ids), len(set(parser.ids)))
+                self.assertEqual(parser.links, ['#' + anchor for anchor in parser.headings])
+                self.assertEqual(
+                    len(parser.headings),
+                    sum(heading_label(category, p, i) is not None
+                        for i, p in enumerate(document.paragraphs)),
+                )
+                self.assertNotIn('mammoth', page.lower())
+                self.assertNotIn('raw.githubusercontent.com', page)
+
+    def test_generator_is_repeatable(self):
+        for category, (source, output) in ROOMS.items():
+            with self.subTest(category=category), tempfile.TemporaryDirectory() as tmp:
+                page = Path(tmp) / 'reader.html'
+                original = (ROOT / output).read_text(encoding='utf-8')
+                page.write_text(original, encoding='utf-8')
+                build_room(category, ROOT / source, page)
+                self.assertEqual(page.read_text(encoding='utf-8'), original)
+
+    def test_generated_search_routes_resolve_to_section_anchors(self):
+        rooms = {cat: index.reading_room_items(cat) for cat in ROOMS}
+        entries = index.process_manus()
+        routes = index.reading_room_routes(entries, rooms)
+        for item in entries:
+            if item['cat'] in ROOMS:
+                with self.subTest(item=item['title']):
+                    href = routes[item['fname']]
+                    path, anchor = href.split('#', 1)
+                    self.assertEqual(path, ROOMS[item['cat']][1])
+                    self.assertIn(f'id="{anchor}"', (ROOT / path).read_text(encoding='utf-8'))
+
+    def test_homepage_and_archive_link_to_reading_room_sections(self):
+        page = (ROOT / 'index.html').read_text(encoding='utf-8')
+        archive = (ROOT / 'arkiv.html').read_text(encoding='utf-8')
+        match = re.search(r'const readingRoomRoutes = (\{.*?\});', archive)
+        self.assertIsNotNone(match)
+        routes = json.loads(match.group(1))
+        self.assertIn('readingRoomRoutes[d.fname] || d.fname', archive)
+        for cat in ROOMS:
+            with self.subTest(category=cat):
+                nav = re.search(
+                    r'<li class="nav-item"><a href="#">' + cat.lower()
+                    + r' ▼</a><div class="dropdown-content">(.*?)</div></li>',
+                    page,
+                )
+                self.assertIsNotNone(nav)
+                links = [html.unescape(href) for href in re.findall(r'href="([^"]+)"', nav.group(1))]
+                self.assertEqual(links, [item['fname'] for item in index.reading_room_items(cat)])
+                for href in routes.values():
+                    if href.startswith(ROOMS[cat][1] + '#'):
+                        self.assertIn(href, links)
+
+
+if __name__ == '__main__':
+    unittest.main()
