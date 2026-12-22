@@ -696,9 +696,15 @@ def write_site():
         'filmtips_till_halloween.html',
         'människans_gryning_full_av_monster_bystiga_tje.html',
         'riktigt_otäcka_filmer.html',
+        'sex_lögner_om_videovåld.html',
         'the_big_four_eller_en_thrashares_bekännelser.html',
+        'vampyrer.html',
         'c_uppsats_med_nytt_förord_2025.html',
         'filmkompendie_bio_roxy_2001.html',
+        'cat_filmhistoria.html',
+        'cat_uppsats.html',
+        'filmkompendie_2001_av_christer_persson_och_anne_ha.html',
+        'sensationsfilmer_och_mondofilmer_en_genomgång_av.html',
     }
     missing_protected = sorted(name for name in PROTECTED_FILES if not os.path.isfile(name))
     if missing_protected:
@@ -707,42 +713,53 @@ def write_site():
             + ", ".join(missing_protected)
         )
 
+    protected_files = PROTECTED_FILES | {
+        item['fname'] for item in site_data if item['cat'] in READING_ROOMS
+    }
+
     for item in site_data:
         # Skip protected files to avoid overwriting manually maintained content
-        if item['fname'] in PROTECTED_FILES:
+        if item['fname'] in protected_files:
             continue
         with open(item['fname'], "w", encoding="utf-8") as f: f.write(render(f'<div class="reading-room"><h1>{item["title"]}</h1><div class="content">{item["content"]}</div>[[NAV_BTNS]]</div>'))
 
     # Legacy URL compatibility: keep old Jack Stevenson interview path alive.
     legacy_path = "intervju_jack_stevenson.html"
     canonical_path = "jack_stevenson_and_the_swedish_sin.html"
-    if os.path.isfile(canonical_path):
+    if legacy_path not in protected_files and os.path.isfile(canonical_path):
         with open(canonical_path, "r", encoding="utf-8", errors="ignore") as src:
             canonical_html = src.read()
         with open(legacy_path, "w", encoding="utf-8") as dst:
             dst.write(canonical_html)
 
     for p in pressklipp:
+        if p['fname'] in protected_files:
+            continue
         with open(p['fname'], "w", encoding="utf-8") as f:
             path = f"{PDF_INPUT}/{p['filename']}"
             media = f'<img src="{path}" style="max-width:100%; cursor:zoom-in;">' if p['is_img'] else f'<embed src="{path}" type="application/pdf" style="width:100%; height:80vh;">'
             f.write(render(f'<div class="reading-room"><h1>{p["title"]}</h1>{media}[[NAV_BTNS]]</div>'))
 
     for cat in CATEGORIES + (['Pressklipp'] if pressklipp else []):
+        category_path = f"cat_{slugify(cat)}"
+        if category_path in protected_files:
+            continue
         items = ([READING_ROOMS[cat]] if cat in READING_ROOMS else ([d for d in site_data if d['cat'] == cat] if cat != 'Pressklipp' else pressklipp))
         if items:
             list_html = "".join([f'<div style="margin-bottom:15px; border-bottom:1px solid rgba(0,0,0,0.05); padding-bottom:5px;"><a href="{i["fname"]}" style="color:var(--text-dark); text-decoration:none; font-weight:600;">{i["title"]}</a></div>' for i in items])
-            with open(f"cat_{slugify(cat)}", "w", encoding="utf-8") as f: f.write(render(f'<div class="reading-room"><h1>{cat.lower()}</h1>{list_html}[[NAV_BTNS]]</div>', show_btns=False))
+            with open(category_path, "w", encoding="utf-8") as f: f.write(render(f'<div class="reading-room"><h1>{cat.lower()}</h1>{list_html}[[NAV_BTNS]]</div>', show_btns=False))
 
-    if filmlista:
+    if filmlista and "the_vault.html" not in protected_files:
         rows = "".join([f'<tr data-search="{(f["Titel"]+f["År"]+f.get("Regi","")).lower()}"><td><span class="film-title-link" onclick="openCard(\'{f["id"]}\')">{f["Titel"]}</span></td><td>{f["År"]}</td><td>{f.get("Regi","")}</td></tr>' for f in filmlista])
         vault_body = f'<div class="reading-room"><h1>the vault</h1><input type="text" id="vaultSearch" oninput="filterVault()" placeholder="Sök i listan..."><div style="overflow-x:auto;"><table class="film-table" id="vaultTable"><thead><tr><th>Titel</th><th>År</th><th>Regi</th></tr></thead><tbody>{rows}</tbody></table></div>[[NAV_BTNS]]</div>'
         with open("the_vault.html", "w", encoding="utf-8") as f: f.write(render(vault_body, show_btns=False))
 
-    with open("arkiv.html", "w", encoding="utf-8") as f:
-        f.write(render('<div class="reading-room" style="background:transparent;box-shadow:none;"><h2 style="color:white;text-align:center; font-family:\'Playfair Display\'; font-style:italic; font-size:3rem;">Sök i arkivet</h2><input type="text" id="searchInput" oninput="doSearch()" style="width:100%; padding:20px; border-radius:40px; border:none; font-size:1.2rem; box-shadow:0 10px 30px rgba(0,0,0,0.5);" placeholder="Sök artiklar, namn eller ämnen..."><div id="results" style="margin-top:40px;"></div>[[NAV_BTNS]]</div>', show_btns=False))
+    if "arkiv.html" not in protected_files:
+        with open("arkiv.html", "w", encoding="utf-8") as f:
+            f.write(render('<div class="reading-room" style="background:transparent;box-shadow:none;"><h2 style="color:white;text-align:center; font-family:\'Playfair Display\'; font-style:italic; font-size:3rem;">Sök i arkivet</h2><input type="text" id="searchInput" oninput="doSearch()" style="width:100%; padding:20px; border-radius:40px; border:none; font-size:1.2rem; box-shadow:0 10px 30px rgba(0,0,0,0.5);" placeholder="Sök artiklar, namn eller ämnen..."><div id="results" style="margin-top:40px;"></div>[[NAV_BTNS]]</div>', show_btns=False))
     
-    with open("index.html", "w", encoding="utf-8") as f: f.write(render('<div style="height:60vh;"></div>[[NAV_BTNS]]', show_btns=False))
+    if "index.html" not in protected_files:
+        with open("index.html", "w", encoding="utf-8") as f: f.write(render('<div style="height:60vh;"></div>[[NAV_BTNS]]', show_btns=False))
 
 if __name__ == "__main__":
     write_site()

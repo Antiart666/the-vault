@@ -1,0 +1,100 @@
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import mock_open, patch
+
+import index
+
+
+ARTICLE_FILES = {
+    'allt_du_vill_veta_om_alejandro_jodorowsky.html',
+    'dokumentärfilm.html',
+    'exploitation_den_svårfångade_genren.html',
+    'filmtips_till_halloween.html',
+    'människans_gryning_full_av_monster_bystiga_tje.html',
+    'riktigt_otäcka_filmer.html',
+    'sex_lögner_om_videovåld.html',
+    'the_big_four_eller_en_thrashares_bekännelser.html',
+    'the_dead_walk.html',
+    'vampyrer.html',
+}
+READING_FILES = {
+    'c_uppsats_med_nytt_förord_2025.html',
+    'filmkompendie_bio_roxy_2001.html',
+    'cat_filmhistoria.html',
+    'cat_uppsats.html',
+    'filmkompendie_2001_av_christer_persson_och_anne_ha.html',
+    'sensationsfilmer_och_mondofilmer_en_genomgång_av.html',
+}
+
+
+def entry(name, category='Artiklar'):
+    return {'fname': name, 'cat': category, 'title': name, 'content': 'text'}
+
+
+class GeneratorProtectionTests(unittest.TestCase):
+    def test_protected_files_and_reading_categories_are_never_written(self):
+        fixed_outputs = {'index.html', 'arkiv.html', 'the_vault.html',
+                         'intervju_jack_stevenson.html'}
+        protected = ARTICLE_FILES | READING_FILES | fixed_outputs | {'filmkapitel.html'}
+        items = [entry(name) for name in ARTICLE_FILES | READING_FILES]
+        items += [entry(name, 'Filmhistoria') for name in fixed_outputs]
+        items.append(entry('filmkapitel.html', 'Uppsats'))
+        items.append(entry('vanlig_artikel.html'))
+        press = [
+            {'fname': name, 'title': name, 'filename': 'test.jpg', 'is_img': True}
+            for name in ('vampyrer.html', 'filmkapitel.html', 'press_ok.html')
+        ]
+        files = mock_open()
+        with patch.object(index, 'process_manus', return_value=items), \
+             patch.object(index, 'read_filmlista', return_value=[{'Titel': 'Film', 'År': '2000', 'id': 'film'}]), \
+             patch.object(index, 'process_pressklipp', return_value=press), \
+             patch.object(index.os.path, 'isfile', return_value=True), \
+             patch('builtins.open', files):
+            index.write_site()
+
+        written = {call.args[0] for call in files.call_args_list if call.args[1] == 'w'}
+        self.assertFalse(written & protected)
+        self.assertIn('vanlig_artikel.html', written)
+        self.assertIn('press_ok.html', written)
+        self.assertIn('cat_artiklar.html', written)
+
+    def test_missing_protected_file_aborts_before_writing(self):
+        files = mock_open()
+        with patch.object(index, 'process_manus', return_value=[]), \
+             patch.object(index, 'read_filmlista', return_value=[]), \
+             patch.object(index, 'process_pressklipp', return_value=[]), \
+             patch.object(index.os.path, 'isfile', side_effect=lambda name: name != 'vampyrer.html'), \
+             patch('builtins.open', files):
+            with self.assertRaisesRegex(FileNotFoundError, 'vampyrer.html'):
+                index.write_site()
+        files.assert_not_called()
+
+    def test_article_source_takes_priority_over_manus_for_same_title(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            articles = root / 'articles'
+            manus = root / 'Manus' / 'Artiklar'
+            articles.mkdir()
+            manus.mkdir(parents=True)
+            (articles / 'source.txt').write_text('Blogger', encoding='utf-8')
+            (manus / 'source.txt').write_text('Manus', encoding='utf-8')
+
+            def parse(path, category):
+                return [{'title': 'Samma artikel', 'cat': category,
+                         'content': [Path(path).read_text(encoding='utf-8')]}]
+
+            with patch.object(index, 'CATEGORIES', ['Artiklar']), \
+                 patch.object(index, 'BASE_INPUT', os.fspath(root / 'Manus')), \
+                 patch.object(index, 'EXTRA_CATEGORY_DIRS', {'Artiklar': [os.fspath(articles)]}), \
+                 patch.object(index, 'parse_source_file', side_effect=parse):
+                items = index.process_manus()
+
+        self.assertEqual(len(items), 1)
+        self.assertIn('Blogger', items[0]['content'])
+        self.assertNotIn('Manus', items[0]['content'])
+
+
+if __name__ == '__main__':
+    unittest.main()
