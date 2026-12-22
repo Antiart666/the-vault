@@ -84,6 +84,9 @@ def build_content(category, source):
                 content.append(f'<{wanted_list}>')
             list_tag = wanted_list
         text = paragraph_html(paragraph)
+        if category == 'Uppsats' and paragraph.text.startswith('Genrom mina filmvetenskapliga studier'):
+            text = text.replace('Genrom mina filmvetenskapliga studier',
+                                'Genom mina filmvetenskapliga studier', 1)
         if label is not None:
             anchor = heading_id(label, used)
             sections.append((anchor, label))
