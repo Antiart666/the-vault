@@ -61,7 +61,18 @@ class ReadingRoomsTests(unittest.TestCase):
                 page = (ROOT / output).read_text(encoding='utf-8')
                 parser = ReadingRoomParser()
                 parser.feed(page)
-                self.assertEqual(parser.paragraphs, [p.text for p in document.paragraphs])
+                expected = [p.text for p in document.paragraphs]
+                if category == 'Uppsats':
+                    expected = [
+                        text.replace('Genrom mina filmvetenskapliga studier',
+                                     'Genom mina filmvetenskapliga studier', 1)
+                        if text.startswith('Genrom mina filmvetenskapliga studier') else text
+                        for text in expected
+                    ]
+                    self.assertNotIn('Genrom', page)
+                    self.assertTrue(any(text.startswith('Genom mina filmvetenskapliga studier')
+                                        for text in parser.paragraphs))
+                self.assertEqual(parser.paragraphs, expected)
                 self.assertEqual(len(parser.ids), len(set(parser.ids)))
                 self.assertEqual(parser.links, ['#' + anchor for anchor in parser.headings])
                 self.assertEqual(
