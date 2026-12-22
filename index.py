@@ -20,6 +20,53 @@ EXTRA_CATEGORY_DIRS = {
     'Information om The Vault': ['vault_info'],
 }
 
+# These two collections are presented as continuous reading documents.
+# Their original Word files are rendered with section navigation by the reader pages.
+READING_ROOMS = {
+    'Filmhistoria': {
+        'title': 'Filmkompendiet Bio Roxy 2001 – komplett läsversion',
+        'fname': 'filmkompendie_2001_av_christer_persson_och_anne_ha.html',
+    },
+    'Uppsats': {
+        'title': 'Sensationsfilmer och mondofilmer – komplett uppsats',
+        'fname': 'sensationsfilmer_och_mondofilmer_en_genomgång_av.html',
+    },
+}
+
+def reading_room_items(cat):
+    room = READING_ROOMS[cat]
+    with open(room['fname'], encoding='utf-8') as f:
+        page = f.read()
+    toc = re.search(r'<ol id="toc-list">(.*?)</ol>', page, re.DOTALL)
+    if not toc:
+        raise ValueError(f"Missing section navigation in {room['fname']}")
+    links = re.findall(r'<a href="#([a-z0-9-]+)">(.*?)</a>', toc.group(1))
+    if not links:
+        raise ValueError(f"Empty section navigation in {room['fname']}")
+    return [room] + [
+        {'title': html.unescape(title), 'fname': f"{room['fname']}#{anchor}"}
+        for anchor, title in links
+    ]
+
+def reading_room_routes(site_data, room_items):
+    targets = {}
+    for cat, items in room_items.items():
+        titles = {}
+        raw_titles = {}
+        for item in items[1:]:
+            key = normalize_title_for_category(cat, item['title']).lower()
+            titles.setdefault(key, item['fname'])
+            raw_titles.setdefault(item['title'].strip().lower(), item['fname'])
+        for item in site_data:
+            if item['cat'] != cat:
+                continue
+            key = normalize_title_for_category(cat, item['title']).lower()
+            target = titles.get(key) or raw_titles.get(item['title'].strip().lower())
+            if target is None:
+                raise ValueError(f"Missing reading-room anchor for {cat}: {item['title']}")
+            targets[item['fname']] = target
+    return targets
+
 # Recensioner ursprungligen publicerade på SweGore (matchas på normaliserad titel i gemener)
 SWEGORE_TITLES = {
     'black christmas',
@@ -558,6 +605,8 @@ def write_site():
     filmlista = read_filmlista()
     pressklipp = process_pressklipp()
     all_content_slugs = [d['fname'] for d in site_data] + [p['fname'] for p in pressklipp]
+    room_items = {cat: reading_room_items(cat) for cat in READING_ROOMS}
+    room_routes = reading_room_routes(site_data, room_items)
     
     nav_html = '<li class="nav-item"><a href="index.html">hem</a></li><li class="nav-item"><a href="arkiv.html">sök</a></li>'
     
@@ -569,12 +618,13 @@ def write_site():
     nav_categories.append('Information om The Vault')
 
     for cat in nav_categories:
-        items = [d for d in site_data if d['cat'] == cat] if cat != 'Pressklipp' else pressklipp
+        items = (room_items[cat] if cat in READING_ROOMS else ([d for d in site_data if d['cat'] == cat] if cat != 'Pressklipp' else pressklipp))
         if items:
             nav_html += f'<li class="nav-item"><a href="#">{cat.lower()} ▼</a><div class="dropdown-content">'
-            for item in items: nav_html += f'<a href="{item["fname"]}">{item["title"][:35]}</a>'
+            for item in items: nav_html += f'<a href="{html.escape(item["fname"], quote=True)}">{html.escape(item["title"][:35])}</a>'
             nav_html += '</div></li>'
-            mobile_grid_html += f'<a href="cat_{slugify(cat)}" class="mobile-tile">{cat.lower()}</a>'
+            mobile_href = READING_ROOMS[cat]['fname'] if cat in READING_ROOMS else f'cat_{slugify(cat)}'
+            mobile_grid_html += f'<a href="{html.escape(mobile_href, quote=True)}" class="mobile-tile">{cat.lower()}</a>'
 
     if filmlista:
         nav_html += '<li class="nav-item"><a href="the_vault.html" onclick="return goToVault(event);">the vault</a></li>'
@@ -634,7 +684,7 @@ def write_site():
     document.getElementById("filmCardOverlay").onclick = closeCard;
 
     const allPages = [[SLUGS]];
-    const currentPath = window.location.pathname.split('/').pop() || 'index.html';
+    const currentPath = decodeURIComponent(window.location.pathname.split('/').pop() || 'index.html');
     const currentIndex = allPages.indexOf(currentPath);
     window.onload = function() {
         if (currentPath === 'the_vault.html' && !(hasVaultAccess() || requestVaultAccess())) {
@@ -642,8 +692,8 @@ def write_site():
             return;
         }
         const p = document.getElementById('prevBtn'); const n = document.getElementById('nextBtn');
-        if (currentIndex > 0 && p) { p.href = allPages[currentIndex-1]; p.classList.remove('hidden'); }
-        if (currentIndex < allPages.length-1 && currentIndex !== -1 && n) { n.href = allPages[currentIndex+1]; n.classList.remove('hidden'); }
+        if (currentIndex > 0 && p) { p.href = readingRoomRoutes[allPages[currentIndex-1]] || allPages[currentIndex-1]; p.classList.remove('hidden'); }
+        if (currentIndex < allPages.length-1 && currentIndex !== -1 && n) { n.href = readingRoomRoutes[allPages[currentIndex+1]] || allPages[currentIndex+1]; n.classList.remove('hidden'); }
     };
 
     function filterVault() {
@@ -653,6 +703,7 @@ def write_site():
     }
 
     const db = [[DB_JSON]];
+    const readingRoomRoutes = [[ROOM_ROUTES_JSON]];
     function doSearch() {
         const q = document.getElementById("searchInput").value.toLowerCase();
         const res = document.getElementById("results");
@@ -662,56 +713,91 @@ def write_site():
             hits.forEach(d => {
                 const cleanText = d.content.replace(/<[^>]*>?/gm, ' ');
                 const snippet = cleanText.length > 160 ? cleanText.substring(0, 160) + "..." : cleanText;
-                res.innerHTML += `<div style="background:rgba(255,255,255,0.95); padding:25px; margin-bottom:20px; border-radius:10px; box-shadow:0 8px 20px rgba(0,0,0,0.4);"><a href="${d.fname}" style="color:black; font-weight:bold; text-decoration:none; font-size:1.3rem; font-family:'Playfair Display', serif;">${d.title}</a><div style="color:var(--accent); font-size:0.75rem; margin-top:5px; font-weight:600; text-transform:uppercase; letter-spacing:1px;">${d.cat}</div><p style="color:#444; font-size:0.95rem; margin-top:10px; line-height:1.5;">${snippet}</p></div>`;
+                res.innerHTML += `<div style="background:rgba(255,255,255,0.95); padding:25px; margin-bottom:20px; border-radius:10px; box-shadow:0 8px 20px rgba(0,0,0,0.4);"><a href="${readingRoomRoutes[d.fname] || d.fname}" style="color:black; font-weight:bold; text-decoration:none; font-size:1.3rem; font-family:'Playfair Display', serif;">${d.title}</a><div style="color:var(--accent); font-size:0.75rem; margin-top:5px; font-weight:600; text-transform:uppercase; letter-spacing:1px;">${d.cat}</div><p style="color:#444; font-size:0.95rem; margin-top:10px; line-height:1.5;">${snippet}</p></div>`;
             });
         }
     }
     </script></body></html>"""
 
     def render(body, show_btns=True):
-        t = master_template.replace("[[SITENAME]]", SITE_NAME).replace("[[CSS]]", CSS_CODE).replace("[[NAV]]", nav_html).replace("[[MOBILE_NAV]]", mobile_grid_html).replace("[[SLUGS]]", json.dumps(all_content_slugs)).replace("[[FILM_DB_JSON]]", json.dumps(filmlista)).replace("[[DB_JSON]]", json.dumps(site_data)).replace("[[VAULT_PASSWORD_JSON]]", json.dumps(VAULT_PASSWORD))
+        t = master_template.replace("[[SITENAME]]", SITE_NAME).replace("[[CSS]]", CSS_CODE).replace("[[NAV]]", nav_html).replace("[[MOBILE_NAV]]", mobile_grid_html).replace("[[SLUGS]]", json.dumps(all_content_slugs)).replace("[[FILM_DB_JSON]]", json.dumps(filmlista)).replace("[[DB_JSON]]", json.dumps(site_data)).replace("[[ROOM_ROUTES_JSON]]", json.dumps(room_routes)).replace("[[VAULT_PASSWORD_JSON]]", json.dumps(VAULT_PASSWORD))
         nav_btns = '<div class="page-nav"><a id="prevBtn" class="nav-btn hidden">← föregående</a><a id="nextBtn" class="nav-btn hidden">nästa →</a></div>' if show_btns else ''
         return t.replace("[[BODY]]", body.replace("[[NAV_BTNS]]", nav_btns))
 
-    # Protected files that should not be regenerated (to preserve manually maintained versions)
-    PROTECTED_FILES = {'the_dead_walk.html'}
-    
+    # Protected files must never be regenerated: they contain manually maintained
+    # or restored material. Validate their presence before writing ANY generated file.
+    PROTECTED_FILES = {
+        'the_dead_walk.html',
+        'allt_du_vill_veta_om_alejandro_jodorowsky.html',
+        'dokumentärfilm.html',
+        'exploitation_den_svårfångade_genren.html',
+        'filmtips_till_halloween.html',
+        'människans_gryning_full_av_monster_bystiga_tje.html',
+        'riktigt_otäcka_filmer.html',
+        'sex_lögner_om_videovåld.html',
+        'the_big_four_eller_en_thrashares_bekännelser.html',
+        'vampyrer.html',
+        'c_uppsats_med_nytt_förord_2025.html',
+        'filmkompendie_bio_roxy_2001.html',
+        'cat_filmhistoria.html',
+        'cat_uppsats.html',
+        'filmkompendie_2001_av_christer_persson_och_anne_ha.html',
+        'sensationsfilmer_och_mondofilmer_en_genomgång_av.html',
+    }
+    missing_protected = sorted(name for name in PROTECTED_FILES if not os.path.isfile(name))
+    if missing_protected:
+        raise FileNotFoundError(
+            "Site generation aborted before writing files. Protected pages are missing: "
+            + ", ".join(missing_protected)
+        )
+
+    protected_files = PROTECTED_FILES | {
+        item['fname'] for item in site_data if item['cat'] in READING_ROOMS
+    }
+
     for item in site_data:
         # Skip protected files to avoid overwriting manually maintained content
-        if item['fname'] in PROTECTED_FILES:
+        if item['fname'] in protected_files:
             continue
         with open(item['fname'], "w", encoding="utf-8") as f: f.write(render(f'<div class="reading-room"><h1>{item["title"]}</h1><div class="content">{item["content"]}</div>[[NAV_BTNS]]</div>'))
 
     # Legacy URL compatibility: keep old Jack Stevenson interview path alive.
     legacy_path = "intervju_jack_stevenson.html"
     canonical_path = "jack_stevenson_and_the_swedish_sin.html"
-    if os.path.isfile(canonical_path):
+    if legacy_path not in protected_files and os.path.isfile(canonical_path):
         with open(canonical_path, "r", encoding="utf-8", errors="ignore") as src:
             canonical_html = src.read()
         with open(legacy_path, "w", encoding="utf-8") as dst:
             dst.write(canonical_html)
 
     for p in pressklipp:
+        if p['fname'] in protected_files:
+            continue
         with open(p['fname'], "w", encoding="utf-8") as f:
             path = f"{PDF_INPUT}/{p['filename']}"
             media = f'<img src="{path}" style="max-width:100%; cursor:zoom-in;">' if p['is_img'] else f'<embed src="{path}" type="application/pdf" style="width:100%; height:80vh;">'
             f.write(render(f'<div class="reading-room"><h1>{p["title"]}</h1>{media}[[NAV_BTNS]]</div>'))
 
     for cat in CATEGORIES + (['Pressklipp'] if pressklipp else []):
-        items = [d for d in site_data if d['cat'] == cat] if cat != 'Pressklipp' else pressklipp
+        category_path = f"cat_{slugify(cat)}"
+        if category_path in protected_files:
+            continue
+        items = ([READING_ROOMS[cat]] if cat in READING_ROOMS else ([d for d in site_data if d['cat'] == cat] if cat != 'Pressklipp' else pressklipp))
         if items:
             list_html = "".join([f'<div style="margin-bottom:15px; border-bottom:1px solid rgba(0,0,0,0.05); padding-bottom:5px;"><a href="{i["fname"]}" style="color:var(--text-dark); text-decoration:none; font-weight:600;">{i["title"]}</a></div>' for i in items])
-            with open(f"cat_{slugify(cat)}", "w", encoding="utf-8") as f: f.write(render(f'<div class="reading-room"><h1>{cat.lower()}</h1>{list_html}[[NAV_BTNS]]</div>', show_btns=False))
+            with open(category_path, "w", encoding="utf-8") as f: f.write(render(f'<div class="reading-room"><h1>{cat.lower()}</h1>{list_html}[[NAV_BTNS]]</div>', show_btns=False))
 
-    if filmlista:
+    if filmlista and "the_vault.html" not in protected_files:
         rows = "".join([f'<tr data-search="{(f["Titel"]+f["År"]+f.get("Regi","")).lower()}"><td><span class="film-title-link" onclick="openCard(\'{f["id"]}\')">{f["Titel"]}</span></td><td>{f["År"]}</td><td>{f.get("Regi","")}</td></tr>' for f in filmlista])
         vault_body = f'<div class="reading-room"><h1>the vault</h1><input type="text" id="vaultSearch" oninput="filterVault()" placeholder="Sök i listan..."><div style="overflow-x:auto;"><table class="film-table" id="vaultTable"><thead><tr><th>Titel</th><th>År</th><th>Regi</th></tr></thead><tbody>{rows}</tbody></table></div>[[NAV_BTNS]]</div>'
         with open("the_vault.html", "w", encoding="utf-8") as f: f.write(render(vault_body, show_btns=False))
 
-    with open("arkiv.html", "w", encoding="utf-8") as f:
-        f.write(render('<div class="reading-room" style="background:transparent;box-shadow:none;"><h2 style="color:white;text-align:center; font-family:\'Playfair Display\'; font-style:italic; font-size:3rem;">Sök i arkivet</h2><input type="text" id="searchInput" oninput="doSearch()" style="width:100%; padding:20px; border-radius:40px; border:none; font-size:1.2rem; box-shadow:0 10px 30px rgba(0,0,0,0.5);" placeholder="Sök artiklar, namn eller ämnen..."><div id="results" style="margin-top:40px;"></div>[[NAV_BTNS]]</div>', show_btns=False))
+    if "arkiv.html" not in protected_files:
+        with open("arkiv.html", "w", encoding="utf-8") as f:
+            f.write(render('<div class="reading-room" style="background:transparent;box-shadow:none;"><h2 style="color:white;text-align:center; font-family:\'Playfair Display\'; font-style:italic; font-size:3rem;">Sök i arkivet</h2><input type="text" id="searchInput" oninput="doSearch()" style="width:100%; padding:20px; border-radius:40px; border:none; font-size:1.2rem; box-shadow:0 10px 30px rgba(0,0,0,0.5);" placeholder="Sök artiklar, namn eller ämnen..."><div id="results" style="margin-top:40px;"></div>[[NAV_BTNS]]</div>', show_btns=False))
     
-    with open("index.html", "w", encoding="utf-8") as f: f.write(render('<div style="height:60vh;"></div>[[NAV_BTNS]]', show_btns=False))
+    if "index.html" not in protected_files:
+        with open("index.html", "w", encoding="utf-8") as f: f.write(render('<div style="height:60vh;"></div>[[NAV_BTNS]]', show_btns=False))
 
 if __name__ == "__main__":
     write_site()
