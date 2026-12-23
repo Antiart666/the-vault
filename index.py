@@ -216,6 +216,8 @@ def normalize_title_for_category(cat, text):
         return 'Jack Stevenson and the Swedish sin!'
     if cat == 'Intervjuer' and 'jack stevenson' in title.lower() and 'violent vision #1, 1999' in title.lower():
         return 'Jack Stevenson intervju 1999'
+    if cat == 'Intervjuer' and title == 'Bruce Campbell - Confessions of a B-Movie Actor':
+        return 'Interview with Bruce Campbell 1997'
     return title
 
 def extrahera_nummer(filename):
@@ -398,6 +400,19 @@ def parse_source_file(path, cat):
         if lower.endswith('.txt'):
             with open(path, 'r', encoding='utf-8', errors='ignore') as f:
                 lines = f.read().splitlines()
+            if cat == 'Intervjuer' and os.path.normpath(path) == os.path.normpath(
+                os.path.join('interviews', 'Interview with Bruce Campbell 1997.txt')
+            ):
+                title = lines[0].removeprefix('# ').strip()
+                content = []
+                for line in lines[1:]:
+                    if not line.strip():
+                        continue
+                    if line.startswith('## '):
+                        content.append(f'<h2>{rendera_markdown_inline(html.escape(line[3:]))}</h2>')
+                    else:
+                        content.append(f'<p>{rendera_markdown_inline(html.escape(line))}</p>')
+                return [{'title': title, 'cat': cat, 'content': content}]
             if cat == 'Artiklar' and os.path.normpath(path) == os.path.normpath(
                 os.path.join('articles', 'Verklighet vs fiktion i filmen Cannibal Holocaust.txt')
             ):
@@ -551,7 +566,10 @@ def process_manus():
         if normalized_title in seen_by_cat.get(entry['cat'], set()):
             return
         # Bygg slug från normaliserad visningstitel för stabila och korta filnamn.
-        entry['fname'] = make_unique_slug(slugify(display_title), used_slugs)
+        slug = slugify(display_title)
+        if entry['cat'] == 'Intervjuer' and display_title == 'Interview with Bruce Campbell 1997':
+            slug = 'bruce_campbell_-_confessions_of_a_b-movie_actor.html'
+        entry['fname'] = make_unique_slug(slug, used_slugs)
         entry['title'] = display_title
         # Injicera SweGore-not om titeln matchar och ingen publikationsnot redan finns
         if entry['cat'] == 'Recensioner' and normalized_title in SWEGORE_TITLES:

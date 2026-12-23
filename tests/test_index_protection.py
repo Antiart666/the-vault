@@ -34,6 +34,18 @@ def entry(name, category='Artiklar'):
 
 
 class GeneratorProtectionTests(unittest.TestCase):
+    def test_bruce_interview_preserves_markdown_and_legacy_url(self):
+        entries = index.process_manus()
+        matches = [item for item in entries if item['title'] == 'Interview with Bruce Campbell 1997']
+        self.assertEqual(len(matches), 1)
+        interview = matches[0]
+        self.assertEqual(interview['fname'], 'bruce_campbell_-_confessions_of_a_b-movie_actor.html')
+        self.assertIn('<h2>What have you been up to lately?</h2>', interview['content'])
+        self.assertIn('<em>Escape From L.A....</em>', interview['content'])
+        self.assertIn('L.A.?', interview['content'])
+        self.assertIn('Thou Shalt Not Kill...Except', interview['content'])
+        self.assertNotIn('INTERVJUARE:', interview['content'])
+
     def test_protected_files_and_reading_categories_are_never_written(self):
         fixed_outputs = {'index.html', 'arkiv.html', 'the_vault.html',
                          'intervju_jack_stevenson.html'}
