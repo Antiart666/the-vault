@@ -147,13 +147,18 @@ class ReadingRoomsTests(unittest.TestCase):
     def test_homepage_and_archive_link_to_reading_room_sections(self):
         page = (ROOT / 'index.html').read_text(encoding='utf-8')
         archive = (ROOT / 'arkiv.html').read_text(encoding='utf-8')
+        essay = (ROOT / ROOMS['Uppsats'][1]).read_text(encoding='utf-8')
+        self.assertIn(
+            '<h1>Sensationsfilmer och mondofilmer – komplett uppsats</h1>',
+            essay,
+        )
         match = re.search(r'const readingRoomRoutes = (\{.*?\});', archive)
         self.assertIsNotNone(match)
         routes = json.loads(match.group(1))
         self.assertIn('readingRoomRoutes[d.fname] || d.fname', archive)
         for cat in ROOMS:
             with self.subTest(category=cat):
-                label = 'Sensationsfilmer och mondofilmer' if cat == 'Uppsats' else cat.lower()
+                label = 'Mondofilmer' if cat == 'Uppsats' else cat.lower()
                 nav_style = ' style="max-width: 110px; line-height: 1.2;"' if cat == 'Uppsats' else ''
                 nav = re.search(
                     r'<li class="nav-item"><a href="#"' + re.escape(nav_style) + '>' + label

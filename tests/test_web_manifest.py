@@ -79,12 +79,12 @@ class WebManifestTests(unittest.TestCase):
             self.assertIn('<link rel="stylesheet" href="mobile-menu.css">', page)
             self.assertIn(
                 '<a href="#" style="max-width: 110px; line-height: 1.2;">'
-                'Sensationsfilmer och mondofilmer ▼</a>',
+                'Mondofilmer ▼</a>',
                 page,
             )
             self.assertIn(
                 '<a href="sensationsfilmer_och_mondofilmer_en_genomgång_av.html" '
-                'class="mobile-tile">Sensationsfilmer och mondofilmer</a>',
+                'class="mobile-tile">Mondofilmer</a>',
                 page,
             )
 

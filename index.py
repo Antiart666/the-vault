@@ -643,7 +643,7 @@ def write_site():
     for cat in nav_categories:
         items = (room_items[cat] if cat in READING_ROOMS else ([d for d in site_data if d['cat'] == cat] if cat != 'Pressklipp' else pressklipp))
         if items:
-            label = 'Sensationsfilmer och mondofilmer' if cat == 'Uppsats' else cat.lower()
+            label = 'Mondofilmer' if cat == 'Uppsats' else cat.lower()
             nav_style = ' style="max-width: 110px; line-height: 1.2;"' if cat == 'Uppsats' else ''
             desktop_href = items[0]['fname'] if cat == 'Information om The Vault' else '#'
             nav_html += (
