@@ -683,6 +683,8 @@ def write_site():
     <div id="filmCardOverlay"><div class="archival-card" onclick="event.stopPropagation()"><span class="card-close" onclick="closeCard()">&times;</span><h2 id="cardTitle"></h2><div id="cardContent" class="card-details"></div><a href="#" id="cardIMDB" target="_blank" class="imdb-btn">Visa på IMDB</a></div></div>
 
     [[BODY]]
+    <footer class="vault-footer" id="vault-visitor-counter" hidden></footer>
+    <script defer src="visitor-counter.js"></script>
     
     <script>
     function handleLogoClick() { if (window.innerWidth <= 1000) { toggleMenu(); } else { window.location.href = 'index.html'; } }

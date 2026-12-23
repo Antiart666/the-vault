@@ -158,4 +158,7 @@ body {
         const rows = document.querySelectorAll("#vaultTable tbody tr");
         rows.forEach(row => { row.style.display = row.getAttribute("data-search").includes(input) ? "" : "none"; });
     }
-    </script></body></html>
+    </script>
+    <footer class="vault-footer" id="vault-visitor-counter" hidden></footer>
+    <script defer src="visitor-counter.js"></script>
+</body></html>

@@ -59,6 +59,13 @@ class WebManifestTests(unittest.TestCase):
                     self.assertIn('<link rel="stylesheet" href="mobile-menu.css">', head)
         self.assertGreater(pages_with_menu, 0)
 
+    def test_published_pages_include_visitor_counter(self):
+        for path in ROOT.glob('*.html'):
+            with self.subTest(page=path.name):
+                page = path.read_text(encoding='utf-8')
+                self.assertIn('<footer class="vault-footer" id="vault-visitor-counter" hidden></footer>', page)
+                self.assertIn('<script defer src="visitor-counter.js"></script>', page)
+
     def test_generator_includes_icon_metadata(self):
         files = mock_open()
         item = {'fname': 'artikel.html', 'cat': 'Artiklar', 'title': 'Artikel', 'content': '<p>Text</p>'}
@@ -76,6 +83,8 @@ class WebManifestTests(unittest.TestCase):
         for page in pages:
             for link in LINKS:
                 self.assertIn(link, page)
+            self.assertIn('<footer class="vault-footer" id="vault-visitor-counter" hidden></footer>', page)
+            self.assertIn('<script defer src="visitor-counter.js"></script>', page)
             self.assertIn('<link rel="stylesheet" href="mobile-menu.css">', page)
             self.assertIn(
                 '<a href="#" style="max-width: 110px; line-height: 1.2;">'
