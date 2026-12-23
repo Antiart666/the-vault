@@ -651,7 +651,13 @@ def write_site():
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>[[SITENAME]]</title>
-    <link rel="icon" type="image/png" href="logo.png"> <style>[[CSS]]</style>
+    <meta name="theme-color" content="#0d1117">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="The Vault">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+    <link rel="manifest" href="manifest.json">
+    <style>[[CSS]]</style>
     </head><body>
     <nav class="main-nav"><div class="nav-container"><img src="logo.png" onclick="handleLogoClick()" class="vault-logo"><ul class="nav-links">[[NAV]]</ul><button class="mobile-menu-btn" onclick="toggleMenu()">MENY</button></div></nav>
     <div id="mobileMenuOverlay"><span class="close-menu" onclick="toggleMenu()" style="position:absolute; top:20px; right:30px; font-size:40px; color:white; cursor:pointer;">&times;</span><div class="mobile-grid">[[MOBILE_NAV]]</div></div>
@@ -818,4 +824,4 @@ def write_site():
 
 if __name__ == "__main__":
     write_site()
-    print("✅ Uppdatering klar! Favicon är nu logo.png och sidan är redo för Vercel.")
+    print("✅ Uppdatering klar! Sidan är redo för Vercel.")

@@ -1,0 +1,71 @@
+import json
+import struct
+import unittest
+from pathlib import Path
+from unittest.mock import mock_open, patch
+
+import index
+
+
+ROOT = Path(__file__).resolve().parents[1]
+LINKS = (
+    '<meta name="theme-color" content="#0d1117">',
+    '<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">',
+    '<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">',
+    '<link rel="manifest" href="manifest.json">',
+)
+
+
+class WebManifestTests(unittest.TestCase):
+    def test_manifest_and_png_dimensions(self):
+        manifest = json.loads((ROOT / 'manifest.json').read_text(encoding='utf-8'))
+        self.assertEqual(manifest['name'], 'The Vault of Antichrister')
+        self.assertEqual(manifest['short_name'], 'The Vault')
+        self.assertEqual(manifest['display'], 'standalone')
+        self.assertEqual(manifest['theme_color'], '#0d1117')
+        self.assertEqual(manifest['background_color'], '#0d1117')
+        self.assertTrue((ROOT / manifest['start_url']).is_file())
+        self.assertEqual({icon['src'] for icon in manifest['icons']}, {'icon-192.png', 'icon-512.png'})
+        sizes = {
+            'favicon-32x32.png': 32, 'apple-touch-icon.png': 180,
+            'icon-192.png': 192, 'icon-512.png': 512,
+        }
+        for icon in manifest['icons']:
+            self.assertEqual(icon['type'], 'image/png')
+            self.assertIn('maskable', icon['purpose'].split())
+            size = sizes[icon['src']]
+            self.assertEqual(icon['sizes'], f'{size}x{size}')
+        for name, size in sizes.items():
+            with self.subTest(name=name), (ROOT / name).open('rb') as image:
+                header = image.read(24)
+                self.assertEqual(header[:8], b'\x89PNG\r\n\x1a\n')
+                self.assertEqual(struct.unpack('>II', header[16:24]), (size, size))
+
+    def test_all_published_pages_include_icon_metadata(self):
+        for path in ROOT.glob('*.html'):
+            with self.subTest(page=path.name), path.open(encoding='utf-8') as page:
+                head = page.read(8192).split('</head>', 1)[0]
+                for link in LINKS:
+                    self.assertIn(link, head)
+
+    def test_generator_includes_icon_metadata(self):
+        files = mock_open()
+        item = {'fname': 'artikel.html', 'cat': 'Artiklar', 'title': 'Artikel', 'content': '<p>Text</p>'}
+        with patch.object(index, 'process_manus', return_value=[item]), \
+             patch.object(index, 'read_filmlista', return_value=[]), \
+             patch.object(index, 'process_pressklipp', return_value=[]), \
+             patch.object(index, 'reading_room_items', side_effect=lambda cat: [index.READING_ROOMS[cat]]), \
+             patch.object(index, 'reading_room_routes', return_value={}), \
+             patch.object(index.os.path, 'isfile', return_value=True), \
+             patch('builtins.open', files):
+            index.write_site()
+        pages = [call.args[0] for call in files().write.call_args_list
+                 if call.args[0].startswith('<!DOCTYPE html>')]
+        self.assertTrue(pages)
+        for page in pages:
+            for link in LINKS:
+                self.assertIn(link, page)
+
+
+if __name__ == '__main__':
+    unittest.main()
