@@ -398,6 +398,23 @@ def parse_source_file(path, cat):
         if lower.endswith('.txt'):
             with open(path, 'r', encoding='utf-8', errors='ignore') as f:
                 lines = f.read().splitlines()
+            if cat == 'Artiklar' and os.path.normpath(path) == os.path.normpath(
+                os.path.join('articles', 'Verklighet vs fiktion i filmen Cannibal Holocaust.txt')
+            ):
+                title = lines[0].split(':', 1)[1].strip()
+                content = []
+                for line in lines[1:]:
+                    text = line.strip()
+                    if not text:
+                        continue
+                    escaped = html.escape(text)
+                    if rad_ar_rubrik(text) or text.startswith('lil. Den italienska'):
+                        content.append(f'<p class="section-heading">{escaped}</p>')
+                    elif text.startswith('"') and len(text) > 80:
+                        content.append(f'<blockquote><p>{escaped}</p></blockquote>')
+                    else:
+                        content.append(f'<p>{escaped}</p>')
+                return [{'title': title, 'cat': cat, 'content': content}]
             return skapa_entries_fran_rader(lines, cat, fallback_title)
 
         if lower.endswith(('.html', '.htm')):
