@@ -541,6 +541,12 @@ def process_manus():
     def lagg_till_entry(entry):
         raw_title = entry['title'].strip()
         display_title = normalize_title_for_category(entry['cat'], raw_title)
+        if (
+            entry['cat'] == 'Artiklar'
+            and display_title.casefold().rstrip('.')
+            == 'mondofilmer (1999/2025) – nytt förord till uppsatsen'
+        ):
+            return
         normalized_title = display_title.lower()
         if normalized_title in seen_by_cat.get(entry['cat'], set()):
             return
@@ -639,10 +645,19 @@ def write_site():
         if items:
             label = 'Sensationsfilmer och mondofilmer' if cat == 'Uppsats' else cat.lower()
             nav_style = ' style="max-width: 110px; line-height: 1.2;"' if cat == 'Uppsats' else ''
-            nav_html += f'<li class="nav-item"><a href="#"{nav_style}>{html.escape(label)} ▼</a><div class="dropdown-content">'
+            desktop_href = items[0]['fname'] if cat == 'Information om The Vault' else '#'
+            nav_html += (
+                f'<li class="nav-item"><a href="{html.escape(desktop_href, quote=True)}"'
+                f'{nav_style}>{html.escape(label)} ▼</a><div class="dropdown-content">'
+            )
             for item in items: nav_html += f'<a href="{html.escape(item["fname"], quote=True)}">{html.escape(item["title"][:35])}</a>'
             nav_html += '</div></li>'
-            mobile_href = READING_ROOMS[cat]['fname'] if cat in READING_ROOMS else f'cat_{slugify(cat)}'
+            if cat == 'Information om The Vault':
+                mobile_href = items[0]['fname']
+            elif cat in READING_ROOMS:
+                mobile_href = READING_ROOMS[cat]['fname']
+            else:
+                mobile_href = f'cat_{slugify(cat)}'
             mobile_grid_html += f'<a href="{html.escape(mobile_href, quote=True)}" class="mobile-tile">{html.escape(label)}</a>'
 
     if filmlista:

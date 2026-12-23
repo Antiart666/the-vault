@@ -99,6 +99,27 @@ class GeneratorProtectionTests(unittest.TestCase):
         self.assertIn('Blogger', items[0]['content'])
         self.assertNotIn('Manus', items[0]['content'])
 
+    def test_duplicate_mondofilmer_preface_is_excluded_only_from_articles(self):
+        title = 'MONDOFILMER (1999/2025) – Nytt förord till uppsatsen.'
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for category in ('Artiklar', 'Uppsats'):
+                directory = root / category
+                directory.mkdir()
+                (directory / 'source.txt').write_text('source', encoding='utf-8')
+
+            def parse(path, category):
+                return [{'title': title, 'cat': category, 'content': ['<p>Text</p>']}]
+
+            with patch.object(index, 'CATEGORIES', ['Artiklar', 'Uppsats']), \
+                 patch.object(index, 'BASE_INPUT', os.fspath(root)), \
+                 patch.object(index, 'EXTRA_CATEGORY_DIRS', {}), \
+                 patch.object(index, 'parse_source_file', side_effect=parse):
+                items = index.process_manus()
+
+        self.assertEqual([item['cat'] for item in items], ['Uppsats'])
+        self.assertEqual(items[0]['title'], title)
+
 
 if __name__ == '__main__':
     unittest.main()

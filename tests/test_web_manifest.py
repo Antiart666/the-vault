@@ -88,6 +88,57 @@ class WebManifestTests(unittest.TestCase):
                 page,
             )
 
+    def test_information_navigation_links_directly_to_text_page(self):
+        files = mock_open()
+        items = [
+            {'fname': 'artikel.html', 'cat': 'Artiklar', 'title': 'Artikel', 'content': '<p>Text</p>'},
+            {
+                'fname': 'information_om_the_vault.html',
+                'cat': 'Information om The Vault',
+                'title': 'Information om The Vault',
+                'content': '<p>Text</p>',
+            },
+        ]
+        with patch.object(index, 'process_manus', return_value=items), \
+             patch.object(index, 'read_filmlista', return_value=[]), \
+             patch.object(index, 'process_pressklipp', return_value=[]), \
+             patch.object(index, 'reading_room_items', side_effect=lambda cat: [index.READING_ROOMS[cat]]), \
+             patch.object(index, 'reading_room_routes', return_value={}), \
+             patch.object(index.os.path, 'isfile', return_value=True), \
+             patch('builtins.open', files):
+            index.write_site()
+
+        pages = [call.args[0] for call in files().write.call_args_list
+                 if call.args[0].startswith('<!DOCTYPE html>')]
+        self.assertTrue(pages)
+        for page in pages:
+            self.assertIn(
+                '<a href="information_om_the_vault.html">information om the vault ▼</a>',
+                page,
+            )
+            self.assertIn(
+                '<a href="information_om_the_vault.html" class="mobile-tile">'
+                'information om the vault</a>',
+                page,
+            )
+            self.assertIn('<a href="#">artiklar ▼</a>', page)
+
+    def test_removed_mondofilmer_pages_redirect_to_the_essay_preface(self):
+        routes = (
+            'mondofilmer_19992025__nytt_förord_till_uppsats.html',
+            'artiklar_mondofilmer_19992025__nytt_förord_til.html',
+            'artiklar_mondofilmer_19992025__nytt_förord_till_uppsatsen_14.html',
+        )
+        destination = 'sensationsfilmer_och_mondofilmer_en_genomgång_av.html#forord'
+        title = 'MONDOFILMER (1999/2025) – Nytt förord till uppsatsen'
+        for route in routes:
+            with self.subTest(route=route):
+                page = (ROOT / route).read_text(encoding='utf-8')
+                self.assertIn(destination, page)
+                self.assertNotIn(title, page)
+        essay = (ROOT / 'sensationsfilmer_och_mondofilmer_en_genomgång_av.html').read_text(encoding='utf-8')
+        self.assertIn('<h2 id="forord">Förord</h2>', essay)
+
 
 if __name__ == '__main__':
     unittest.main()
