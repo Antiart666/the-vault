@@ -77,6 +77,16 @@ class WebManifestTests(unittest.TestCase):
             for link in LINKS:
                 self.assertIn(link, page)
             self.assertIn('<link rel="stylesheet" href="mobile-menu.css">', page)
+            self.assertIn(
+                '<a href="#" style="max-width: 110px; line-height: 1.2;">'
+                'Sensationsfilmer och mondofilmer ▼</a>',
+                page,
+            )
+            self.assertIn(
+                '<a href="sensationsfilmer_och_mondofilmer_en_genomgång_av.html" '
+                'class="mobile-tile">Sensationsfilmer och mondofilmer</a>',
+                page,
+            )
 
 
 if __name__ == '__main__':

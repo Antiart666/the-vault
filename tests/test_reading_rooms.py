@@ -153,14 +153,20 @@ class ReadingRoomsTests(unittest.TestCase):
         self.assertIn('readingRoomRoutes[d.fname] || d.fname', archive)
         for cat in ROOMS:
             with self.subTest(category=cat):
+                label = 'Sensationsfilmer och mondofilmer' if cat == 'Uppsats' else cat.lower()
+                nav_style = ' style="max-width: 110px; line-height: 1.2;"' if cat == 'Uppsats' else ''
                 nav = re.search(
-                    r'<li class="nav-item"><a href="#">' + cat.lower()
+                    r'<li class="nav-item"><a href="#"' + re.escape(nav_style) + '>' + label
                     + r' ▼</a><div class="dropdown-content">(.*?)</div></li>',
                     page,
                 )
                 self.assertIsNotNone(nav)
                 links = [html.unescape(href) for href in re.findall(r'href="([^"]+)"', nav.group(1))]
                 self.assertEqual(links, [item['fname'] for item in index.reading_room_items(cat)])
+                self.assertIn(
+                    f'<a href="{ROOMS[cat][1]}" class="mobile-tile">{label}</a>',
+                    page,
+                )
                 for href in routes.values():
                     if href.startswith(ROOMS[cat][1] + '#'):
                         self.assertIn(href, links)
