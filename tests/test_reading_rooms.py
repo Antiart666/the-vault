@@ -61,13 +61,16 @@ class ReadingRoomsTests(unittest.TestCase):
                 page = (ROOT / output).read_text(encoding='utf-8')
                 parser = ReadingRoomParser()
                 parser.feed(page)
-                expected = [p.text for p in document.paragraphs]
+                expected = [
+                    re.sub(r'^Titel:\s*', '', paragraph.text)
+                    if heading_label(category, paragraph, i) is not None else paragraph.text
+                    for i, paragraph in enumerate(document.paragraphs)
+                    if not (
+                        category == 'Uppsats'
+                        and paragraph.text == 'C uppsats med nytt förord 2025: Omstrukturerad version'
+                    )
+                ]
                 if category == 'Uppsats':
-                    expected = [
-                        re.sub(r'^Titel:\s*', '', text)
-                        if heading_label(category, paragraph, i) is not None else text
-                        for i, (paragraph, text) in enumerate(zip(document.paragraphs, expected))
-                    ]
                     expected = [
                         text.replace('Genrom mina filmvetenskapliga studier',
                                      'Genom mina filmvetenskapliga studier', 1)
@@ -103,6 +106,42 @@ class ReadingRoomsTests(unittest.TestCase):
         self.assertIn('<h2 id="kapitel-ett"><strong>Kapitel </strong><em>ett</em></h2>', content)
         self.assertIn('<p>Text med Titel: kvar.</p>', content)
         self.assertIn('<a href="#kapitel-ett">Kapitel ett</a>', content)
+
+    def test_film_history_heading_prefix_across_formatted_runs(self):
+        document = Document()
+        heading = document.add_paragraph()
+        heading.add_run('Titel: ').bold = True
+        heading.add_run('1. Kapitel ').italic = True
+        heading.add_run('ett').bold = True
+        document.add_paragraph('Titel 2. Nästa kapitel')
+        document.add_paragraph('Mellanliggande stycke.')
+        document.add_paragraph('Brödtext med Titel: kvar.')
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / 'source.docx'
+            document.save(source)
+            content = build_content('Filmhistoria', source)
+        self.assertIn(
+            '<h2 id="1-kapitel-ett"><em>1. Kapitel </em><strong>ett</strong></h2>',
+            content,
+        )
+        self.assertIn(
+            '<h2 id="2-nasta-kapitel">2. Nästa kapitel</h2>',
+            content,
+        )
+        self.assertIn('<p>Brödtext med Titel: kvar.</p>', content)
+        self.assertNotIn('<h2 id="1-kapitel-ett">Titel:', content)
+
+    def test_essay_draft_subtitle_is_omitted_without_changing_prose(self):
+        document = Document()
+        document.add_paragraph('Förord')
+        document.add_paragraph('C uppsats med nytt förord 2025: Omstrukturerad version')
+        document.add_paragraph('Förordstexten ska vara kvar.')
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / 'source.docx'
+            document.save(source)
+            content = build_content('Uppsats', source)
+        self.assertNotIn('C uppsats med nytt förord 2025: Omstrukturerad version', content)
+        self.assertIn('<p>Förordstexten ska vara kvar.</p>', content)
 
     def test_generator_is_repeatable(self):
         for category, (source, output) in ROOMS.items():

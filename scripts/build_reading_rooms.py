@@ -25,13 +25,12 @@ END = '<!-- reader-content-end -->'
 
 def heading_label(category, paragraph, position):
     text = paragraph.text
-    if text.startswith('Titel:'):
-        return text[len('Titel:'):].strip()
+    prefix = re.match(r'^Titel:?\s*', text)
+    if prefix:
+        return text[prefix.end():].strip()
     if category == 'Filmhistoria' and position in (0, 2):
         return text
-    if category == 'Uppsats' and text in (
-        'Förord', 'C uppsats med nytt förord 2025: Omstrukturerad version'
-    ):
+    if category == 'Uppsats' and text == 'Förord':
         return text
     return None
 
@@ -81,6 +80,9 @@ def build_content(category, source):
     content = []
     list_tag = None
     for position, paragraph in enumerate(document.paragraphs):
+        if (category == 'Uppsats'
+                and paragraph.text == 'C uppsats med nytt förord 2025: Omstrukturerad version'):
+            continue
         label = heading_label(category, paragraph, position)
         num = paragraph._p.pPr.numPr if paragraph._p.pPr is not None else None
         wanted_list = ('ol' if category == 'Filmhistoria' else 'ul') if num is not None else None
@@ -90,8 +92,7 @@ def build_content(category, source):
             if wanted_list:
                 content.append(f'<{wanted_list}>')
             list_tag = wanted_list
-        prefix = (re.match(r'Titel:\s*', paragraph.text)
-                  if category == 'Uppsats' and label is not None else None)
+        prefix = re.match(r'^Titel:?\s*', paragraph.text) if label is not None else None
         text = paragraph_html(paragraph, prefix.end() if prefix else 0)
         if category == 'Uppsats' and paragraph.text.startswith('Genrom mina filmvetenskapliga studier'):
             text = text.replace('Genrom mina filmvetenskapliga studier',
@@ -120,6 +121,17 @@ def build_content(category, source):
 
 def build_room(category, source, output):
     page = output.read_text(encoding='utf-8')
+    site_page = (ROOT / 'index.html').read_text(encoding='utf-8')
+    for pattern in (
+        r'<nav class="main-nav">.*?</nav>',
+        r'<div id="mobileMenuOverlay">.*?</div></div>',
+    ):
+        match = re.search(pattern, site_page, flags=re.DOTALL)
+        if match is None:
+            raise ValueError(f'Missing site navigation in {ROOT / "index.html"}')
+        page, count = re.subn(pattern, lambda _: match.group(), page, count=1, flags=re.DOTALL)
+        if count != 1:
+            raise ValueError(f'Missing navigation target in {output}')
     content = build_content(category, source)
     if START in page and END in page:
         before, tail = page.split(START, 1)
