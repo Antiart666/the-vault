@@ -49,12 +49,19 @@ def heading_id(label, used):
     return candidate
 
 
-def paragraph_html(paragraph):
+def paragraph_html(paragraph, skip=0):
     if ''.join(run.text for run in paragraph.runs) != paragraph.text:
         raise ValueError(f'Unsupported paragraph content: {paragraph.text[:80]}')
     rendered = []
     for run in paragraph.runs:
-        text = html.escape(run.text)
+        run_text = run.text
+        if skip:
+            skipped = min(skip, len(run_text))
+            run_text = run_text[skipped:]
+            skip -= skipped
+        if not run_text:
+            continue
+        text = html.escape(run_text)
         if run.bold:
             text = f'<strong>{text}</strong>'
         if run.italic:
@@ -83,7 +90,9 @@ def build_content(category, source):
             if wanted_list:
                 content.append(f'<{wanted_list}>')
             list_tag = wanted_list
-        text = paragraph_html(paragraph)
+        prefix = (re.match(r'Titel:\s*', paragraph.text)
+                  if category == 'Uppsats' and label is not None else None)
+        text = paragraph_html(paragraph, prefix.end() if prefix else 0)
         if category == 'Uppsats' and paragraph.text.startswith('Genrom mina filmvetenskapliga studier'):
             text = text.replace('Genrom mina filmvetenskapliga studier',
                                 'Genom mina filmvetenskapliga studier', 1)

@@ -9,7 +9,7 @@ from pathlib import Path
 from docx import Document
 
 import index
-from scripts.build_reading_rooms import ROOT, ROOMS, build_room, heading_label
+from scripts.build_reading_rooms import ROOT, ROOMS, build_content, build_room, heading_label
 
 
 class ReadingRoomParser(HTMLParser):
@@ -64,6 +64,11 @@ class ReadingRoomsTests(unittest.TestCase):
                 expected = [p.text for p in document.paragraphs]
                 if category == 'Uppsats':
                     expected = [
+                        re.sub(r'^Titel:\s*', '', text)
+                        if heading_label(category, paragraph, i) is not None else text
+                        for i, (paragraph, text) in enumerate(zip(document.paragraphs, expected))
+                    ]
+                    expected = [
                         text.replace('Genrom mina filmvetenskapliga studier',
                                      'Genom mina filmvetenskapliga studier', 1)
                         if text.startswith('Genrom mina filmvetenskapliga studier') else text
@@ -82,6 +87,22 @@ class ReadingRoomsTests(unittest.TestCase):
                 )
                 self.assertNotIn('mammoth', page.lower())
                 self.assertNotIn('raw.githubusercontent.com', page)
+
+    def test_essay_heading_prefix_across_formatted_runs(self):
+        document = Document()
+        heading = document.add_paragraph()
+        heading.add_run('Tit').bold = True
+        heading.add_run('el: ').italic = True
+        heading.add_run('Kapitel ').bold = True
+        heading.add_run('ett').italic = True
+        document.add_paragraph('Text med Titel: kvar.')
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / 'source.docx'
+            document.save(source)
+            content = build_content('Uppsats', source)
+        self.assertIn('<h2 id="kapitel-ett"><strong>Kapitel </strong><em>ett</em></h2>', content)
+        self.assertIn('<p>Text med Titel: kvar.</p>', content)
+        self.assertIn('<a href="#kapitel-ett">Kapitel ett</a>', content)
 
     def test_generator_is_repeatable(self):
         for category, (source, output) in ROOMS.items():
