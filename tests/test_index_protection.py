@@ -34,13 +34,35 @@ def entry(name, category='Artiklar'):
 
 
 class GeneratorProtectionTests(unittest.TestCase):
+    def test_interview_questions_are_italic_body_paragraphs(self):
+        interviews = {item['title']: item['content'] for item in index.process_manus()
+                      if item['cat'] == 'Intervjuer'}
+        examples = {
+            'Argento speaks! Interview by Andrea Giorgi (Publicerad i Violent Vision 1995-1999)':
+                ('Your films have been good examples', 7),
+            'David Hess (2009)': ('SWEGORE: You are most famous', 9),
+            'Interview with Bruce Campbell 1997': ('What have you been up to lately?', 13),
+            'Jack Stevenson and the Swedish sin!': ('How is it that an American', 4),
+            'Jack Stevenson intervju 1999': ('INTERVJUARE: Hello! Why are you doing this?', 16),
+            'John Morghen - From Psychopathic to Ecclesiastic!': ('SWEGORE: Even though movies', 11),
+            'THE AROMA OF TROMA (Lloyd Kaufman)': ('At Troma you make', 15),
+        }
+        self.assertEqual(set(interviews), set(examples))
+        for title, (question, count) in examples.items():
+            with self.subTest(title=title):
+                content = interviews[title]
+                self.assertIn(f'<p><em>{question}', content)
+                self.assertEqual(content.count('<p><em>'), count)
+        self.assertIn('<p>David Hess: Hard to say?', interviews['David Hess (2009)'])
+        self.assertIn('<p>INTERVJUARE: It probably was...', interviews['Jack Stevenson intervju 1999'])
+
     def test_bruce_interview_preserves_markdown_and_legacy_url(self):
         entries = index.process_manus()
         matches = [item for item in entries if item['title'] == 'Interview with Bruce Campbell 1997']
         self.assertEqual(len(matches), 1)
         interview = matches[0]
         self.assertEqual(interview['fname'], 'bruce_campbell_-_confessions_of_a_b-movie_actor.html')
-        self.assertIn('<h2>What have you been up to lately?</h2>', interview['content'])
+        self.assertIn('<p><em>What have you been up to lately?</em></p>', interview['content'])
         self.assertIn('<em>Escape From L.A....</em>', interview['content'])
         self.assertIn('L.A.?', interview['content'])
         self.assertIn('Thou Shalt Not Kill...Except', interview['content'])

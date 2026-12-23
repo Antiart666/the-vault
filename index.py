@@ -394,7 +394,13 @@ def parse_source_file(path, cat):
     try:
         if lower.endswith('.docx'):
             doc = Document(path)
-            lines = [p.text for p in doc.paragraphs]
+            lines = []
+            for paragraph in doc.paragraphs:
+                text = paragraph.text
+                runs = [run for run in paragraph.runs if run.text.strip()]
+                if cat == 'Intervjuer' and runs and all(run.italic is True for run in runs):
+                    text = f'*{text}*'
+                lines.append(text)
             return skapa_entries_fran_rader(lines, cat, fallback_title)
 
         if lower.endswith('.txt'):
@@ -408,10 +414,7 @@ def parse_source_file(path, cat):
                 for line in lines[1:]:
                     if not line.strip():
                         continue
-                    if line.startswith('## '):
-                        content.append(f'<h2>{rendera_markdown_inline(html.escape(line[3:]))}</h2>')
-                    else:
-                        content.append(f'<p>{rendera_markdown_inline(html.escape(line))}</p>')
+                    content.append(f'<p>{rendera_markdown_inline(html.escape(line))}</p>')
                 return [{'title': title, 'cat': cat, 'content': content}]
             if cat == 'Artiklar' and os.path.normpath(path) == os.path.normpath(
                 os.path.join('articles', 'Verklighet vs fiktion i filmen Cannibal Holocaust.txt')
