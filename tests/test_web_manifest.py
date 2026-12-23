@@ -48,6 +48,17 @@ class WebManifestTests(unittest.TestCase):
                 for link in LINKS:
                     self.assertIn(link, head)
 
+    def test_published_pages_with_mobile_menu_load_its_stylesheet(self):
+        pages_with_menu = 0
+        for path in ROOT.glob('*.html'):
+            with path.open(encoding='utf-8') as page:
+                head = page.read(12000).split('</head>', 1)[0]
+            if '.mobile-grid { grid-template-columns: 1fr; }' in head:
+                pages_with_menu += 1
+                with self.subTest(page=path.name):
+                    self.assertIn('<link rel="stylesheet" href="mobile-menu.css">', head)
+        self.assertGreater(pages_with_menu, 0)
+
     def test_generator_includes_icon_metadata(self):
         files = mock_open()
         item = {'fname': 'artikel.html', 'cat': 'Artiklar', 'title': 'Artikel', 'content': '<p>Text</p>'}
@@ -65,6 +76,7 @@ class WebManifestTests(unittest.TestCase):
         for page in pages:
             for link in LINKS:
                 self.assertIn(link, page)
+            self.assertIn('<link rel="stylesheet" href="mobile-menu.css">', page)
 
 
 if __name__ == '__main__':

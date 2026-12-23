@@ -1,0 +1,31 @@
+@media (max-width: 1000px) {
+    #mobileMenuOverlay {
+        box-sizing: border-box;
+        padding: 76px 16px 24px;
+        isolation: isolate;
+    }
+
+    #mobileMenuOverlay::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background: url('logo.png') center / min(78vw, 420px) auto no-repeat;
+        opacity: 0.12;
+        pointer-events: none;
+        z-index: -1;
+    }
+
+    .mobile-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .mobile-tile {
+        background: rgba(28, 33, 40, 0.72);
+        min-width: 0;
+        padding: 10px 12px;
+        overflow-wrap: anywhere;
+    }
+
+    .close-menu { z-index: 1; }
+}
