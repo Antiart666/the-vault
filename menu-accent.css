@@ -1,0 +1,55 @@
+.main-nav > ul {
+    background: #0d1117;
+}
+
+.main-nav > ul > li > a {
+    color: #fff;
+}
+
+.main-nav > ul > li > a[style*="color"] {
+    color: #d4af37 !important;
+}
+
+.main-nav li:hover > a,
+.main-nav li:focus-within > a,
+.main-nav li.is-current > a,
+.main-nav a[aria-current="page"] {
+    color: #d4af37 !important;
+}
+
+.main-nav .dropdown-content {
+    background: #1c2128;
+    border: 1px solid #d4af37;
+}
+
+.main-nav .dropdown-content a {
+    color: #fff;
+}
+
+.main-nav .dropdown-content a:hover,
+.main-nav .dropdown-content a:focus-visible,
+.main-nav .dropdown-content a:active,
+.main-nav .dropdown-content a[aria-current="page"] {
+    background: #2d333b;
+    color: #d4af37;
+}
+
+.mobile-menu-btn {
+    background: #1c2128;
+    color: #d4af37;
+    box-shadow: inset 0 0 0 1px #d4af37;
+}
+
+#mobileMenuOverlay .mobile-tile:hover,
+#mobileMenuOverlay .mobile-tile:focus-visible,
+#mobileMenuOverlay .mobile-tile:active,
+#mobileMenuOverlay .mobile-tile[aria-current="page"] {
+    background: #2d333b;
+    border-color: #d4af37;
+    color: #d4af37;
+}
+
+#mobileMenuOverlay summary::marker,
+#mobileMenuOverlay .dropdown-arrow {
+    color: #d4af37;
+}
