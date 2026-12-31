@@ -118,6 +118,20 @@
     text-decoration-thickness: 2px;
 }
 
+/* Med muspekare ryms avsnittslistan på skärmen och rullar internt (hover-scroll). */
+@media (hover: hover) and (pointer: fine) {
+    .reading-room #toc[open] {
+        max-height: calc(100vh - 140px);
+        overflow: hidden auto;
+    }
+
+    .reading-room #toc[open] > summary {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .main-nav a,
     .main-nav .nav-links > li > .dropdown-content,

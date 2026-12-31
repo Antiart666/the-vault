@@ -86,6 +86,56 @@ function toggleDetails(event) {
     ], { duration: 300, easing: 'ease' }).onfinish = finish;
 }
 
+// Hover-scroll: markören nära menyns över- eller nederkant rullar listan.
+function addHoverScroll(menu) {
+    const speed = 120; // px per sekund
+    let direction = 0;
+    let frame = 0;
+    let position = 0;
+    let last = 0;
+
+    const stop = () => {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        direction = 0;
+    };
+    const step = time => {
+        const max = menu.scrollHeight - menu.clientHeight;
+        // Egen position eftersom scrollTop kan avrundas; följ med om användaren rullar själv.
+        if (Math.abs(menu.scrollTop - position) > 2) position = menu.scrollTop;
+        position += direction * speed * Math.min(time - last, 50) / 1000;
+        position = Math.max(0, Math.min(position, max));
+        last = time;
+        menu.scrollTop = position;
+        if (direction < 0 ? position > 0 : position < max) {
+            frame = requestAnimationFrame(step);
+        } else {
+            frame = 0;
+        }
+    };
+
+    menu.addEventListener('mousemove', event => {
+        const rect = menu.getBoundingClientRect();
+        const header = menu.matches('#toc') ? document.querySelector('.main-nav')?.getBoundingClientRect().bottom || 0 : 0;
+        const top = Math.max(rect.top, header);
+        const at = (event.clientY - top) / (Math.min(rect.bottom, window.innerHeight) - top);
+        const next = at > 0.72 ? 1 : at < 0.22 ? -1 : 0;
+        if (!next || menu.scrollHeight <= menu.clientHeight || reducedMotion()) return stop();
+        direction = next;
+        if (frame) return;
+        position = menu.scrollTop;
+        last = performance.now();
+        frame = requestAnimationFrame(step);
+    });
+    menu.addEventListener('mouseleave', stop);
+    menu.addEventListener('mousedown', stop); // länken ska ligga stilla under klicket
+}
+
+if (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
+    document.querySelectorAll('.main-nav .dropdown-content, #mobileMenuOverlay, .reading-room #toc')
+        .forEach(addHoverScroll);
+}
+
 if (document.addEventListener) {
     document.addEventListener('mouseover', fitDropdown);
     document.addEventListener('focusin', fitDropdown);
