@@ -53,3 +53,76 @@
 #mobileMenuOverlay .dropdown-arrow {
     color: #d4af37;
 }
+
+/* Rullmenyer: stängda med visibility i stället för display så att de kan tonas in.
+   --dropdown-room sätts av menu-active.js till utrymmet ner till skärmens kant. */
+.main-nav .nav-links > li > .dropdown-content {
+    display: block;
+    z-index: 12000; /* ovanför loggan */
+    visibility: hidden;
+    opacity: 0;
+    max-height: 0;
+    overflow: hidden;
+    overscroll-behavior: contain;
+    transition: max-height 0.3s ease, opacity 0.2s ease, visibility 0s linear 0.3s;
+}
+
+.main-nav .nav-links > li:hover > .dropdown-content,
+.main-nav .nav-links > li:has(:focus-visible) > .dropdown-content {
+    visibility: visible;
+    opacity: 1;
+    max-height: min(70vh, var(--dropdown-room, 70vh));
+    overflow-y: auto;
+    transition: max-height 0.35s ease, opacity 0.25s ease, visibility 0s;
+}
+
+/* Markerade länkar. text-stroke ger fet stil utan att texten radbryts om. */
+.main-nav a,
+#mobileMenuOverlay .mobile-tile,
+#toc a {
+    transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.main-nav .dropdown-content a {
+    transform-origin: left center;
+}
+
+#toc a {
+    display: inline-block;
+    vertical-align: top;
+    transform-origin: left center;
+}
+
+.main-nav li > a:hover,
+.main-nav li > a:focus-visible,
+.main-nav li.is-current > a,
+.main-nav .dropdown-content a:hover,
+.main-nav .dropdown-content a:focus-visible,
+.main-nav .dropdown-content a:active,
+.main-nav .dropdown-content a[aria-current="page"],
+#mobileMenuOverlay .mobile-tile:hover,
+#mobileMenuOverlay .mobile-tile:focus-visible,
+#mobileMenuOverlay .mobile-tile:active,
+#mobileMenuOverlay .mobile-tile[aria-current="page"],
+#toc a:hover,
+#toc a:focus-visible,
+#toc a:active {
+    -webkit-text-stroke: 0.45px currentColor;
+    transform: scale(1.04);
+}
+
+#toc a:hover,
+#toc a:focus-visible,
+#toc a:active {
+    text-decoration-color: #d4af37;
+    text-decoration-thickness: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .main-nav a,
+    .main-nav .nav-links > li > .dropdown-content,
+    #mobileMenuOverlay .mobile-tile,
+    #toc a {
+        transition: none !important;
+    }
+}
