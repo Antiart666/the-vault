@@ -4,22 +4,14 @@
     const storageKey = 'vault_unique_visited';
     const counterUrl = 'https://abacus.jasoncameron.dev';
     const counterPath = '/the-vault-of-antichrister/unique-visitors';
-    let footer = document.getElementById('vault-visitor-counter');
+    let counter = document.getElementById('vault-visitor-counter');
 
-    if (!footer) {
-        footer = document.createElement('footer');
-        footer.id = 'vault-visitor-counter';
-        footer.className = 'vault-footer';
-        footer.hidden = true;
-        document.body.appendChild(footer);
+    if (!counter) {
+        counter = document.createElement('span');
+        counter.id = 'vault-visitor-counter';
+        counter.hidden = true;
+        (document.getElementById('vault-footer') || document.body).appendChild(counter);
     }
-
-    const style = document.createElement('style');
-    style.textContent = '.vault-footer{width:fit-content;max-width:100%;margin:0 auto;' +
-        'padding:12px 0;text-align:center;border:0;background:transparent;' +
-        'color:#a89c87;opacity:.75;font:0.8rem Georgia,serif;letter-spacing:.06em}' +
-        '.vault-footer[hidden]{display:none}';
-    document.head.appendChild(style);
 
     async function updateCounter() {
         let isFirstVisit = false;
@@ -37,8 +29,8 @@
             if (!Number.isSafeInteger(data.value) || data.value < 0) {
                 throw new Error('Invalid counter value');
             }
-            footer.textContent = 'Unika besökare: ' + data.value.toLocaleString('sv-SE');
-            footer.hidden = false;
+            counter.textContent = 'Unika besökare: ' + data.value.toLocaleString('sv-SE');
+            counter.hidden = false;
         } catch (error) {
             if (isFirstVisit) {
                 try {

@@ -87,3 +87,22 @@ test('another tab does not increment while the first request is pending', async 
     finish({ ok: true, json: async () => ({ value: 1 }) });
     assert.match((await first).calls[0][0], /\/hit\//);
 });
+
+test('creates a missing counter inside the shared footer', async () => {
+    const footer = { appendChild(element) { this.child = element; } };
+    const context = {
+        document: {
+            getElementById: id => id === 'vault-footer' ? footer : null,
+            createElement: tag => ({ tag }),
+            body: { appendChild() { throw new Error('counter should be in footer'); } },
+        },
+        localStorage: storage(),
+        fetch: async () => ({ ok: true, json: async () => ({ value: 42 }) }),
+    };
+    vm.runInNewContext(script, context);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(footer.child.tag, 'span');
+    assert.equal(footer.child.id, 'vault-visitor-counter');
+    assert.equal(footer.child.textContent, 'Unika besökare: 42');
+    assert.equal(footer.child.hidden, false);
+});

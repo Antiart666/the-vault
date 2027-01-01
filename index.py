@@ -22,10 +22,18 @@ AI_CRAWLERS = (
 )
 AI_META = '<meta name="robots" content="noai, noimageai">'
 COPYRIGHT_META = '<meta name="copyright" content="© Antichrister / Antiart. All rights reserved.">'
-COPYRIGHT_FOOTER = (
+OLD_COPYRIGHT_FOOTER = (
     '<footer id="vault-copyright" style="padding:12px 16px;text-align:center;'
     'color:#c7bca9;background:rgba(13,17,23,.85);font:0.8rem Georgia,serif;">'
     '© 2027 Antiart / Antichrister. All rights reserved. No AI training permitted.</footer>'
+)
+OLD_COUNTER = '<footer class="vault-footer" id="vault-visitor-counter" hidden></footer>'
+FOOTER_CSS = '<link rel="stylesheet" href="footer.css?v=1">'
+FOOTER = (
+    '<footer class="site-footer" id="vault-footer">'
+    '<span id="vault-copyright">© 2027 Antiart / Antichrister. All rights reserved. '
+    'No AI training permitted.</span>'
+    '<span id="vault-visitor-counter" hidden></span></footer>'
 )
 HOME_DESCRIPTION = ('The Vault of Antichrister – filmrecensioner, artiklar, intervjuer, uppsatser '
                     'och filmhistoria om skräck, exploitation och kultfilm.')
@@ -740,6 +748,7 @@ def write_site():
     <style>[[CSS]]</style>
     <link rel="stylesheet" href="mobile-menu.css?v=[[ASSET_VERSION]]">
     <link rel="stylesheet" href="menu-accent.css?v=[[ASSET_VERSION]]">
+    [[FOOTER_CSS]]
     <script defer src="menu-active.js?v=[[ASSET_VERSION]]"></script>
     </head><body>
     <nav class="main-nav"><div class="nav-container">[[LOGO]]<ul class="nav-links">[[NAV]]</ul><button class="mobile-menu-btn" onclick="toggleMenu()">MENY</button></div></nav>
@@ -748,8 +757,8 @@ def write_site():
     <div id="filmCardOverlay"><div class="archival-card" onclick="event.stopPropagation()"><span class="card-close" onclick="closeCard()">&times;</span><h2 id="cardTitle"></h2><div id="cardContent" class="card-details"></div><a href="#" id="cardIMDB" target="_blank" class="imdb-btn">Visa på IMDB</a></div></div>
 
     [[BODY]]
-    <footer class="vault-footer" id="vault-visitor-counter" hidden></footer>
-    <script defer src="visitor-counter.js?v=6"></script>
+    [[FOOTER]]
+    <script defer src="visitor-counter.js?v=7"></script>
     
     <script>
     function handleLogoClick() { if (window.innerWidth <= 1300) { toggleMenu(); } else { window.location.href = 'index.html'; } }
@@ -810,7 +819,8 @@ def write_site():
     def render(body, show_btns=True):
         t = master_template.replace("[[ASSET_VERSION]]", str(ASSET_VERSION)).replace("[[LOGO]]", LOGO_LINK).replace("[[SITENAME]]", SITE_NAME).replace("[[CSS]]", CSS_CODE).replace("[[NAV]]", nav_html).replace("[[MOBILE_NAV]]", mobile_grid_html).replace("[[SLUGS]]", json.dumps(all_content_slugs)).replace("[[FILM_DB_JSON]]", json.dumps(filmlista)).replace("[[ROOM_ROUTES_JSON]]", json.dumps(room_routes)).replace("[[VAULT_PASSWORD_JSON]]", json.dumps(VAULT_PASSWORD))
         nav_btns = '<div class="page-nav"><a id="prevBtn" class="nav-btn hidden">← föregående</a><a id="nextBtn" class="nav-btn hidden">nästa →</a></div>' if show_btns else ''
-        return t.replace("[[BODY]]", body.replace("[[NAV_BTNS]]", nav_btns))
+        return (t.replace("[[BODY]]", body.replace("[[NAV_BTNS]]", nav_btns))
+                .replace("[[FOOTER_CSS]]", FOOTER_CSS).replace("[[FOOTER]]", FOOTER))
 
     # Protected files must never be regenerated: they contain manually maintained
     # or restored material. Validate their presence before writing ANY generated file.
@@ -951,14 +961,18 @@ def add_protection(page):
         return page
     tags = AI_META + '\n    ' + COPYRIGHT_META + '\n    '
     head = head.replace(tags, '')
+    if FOOTER_CSS not in head:
+        head += FOOTER_CSS + '\n    '
     page = head + tags + separator + body
-    if 'id="vault-copyright"' not in page:
-        counter = '<footer class="vault-footer" id="vault-visitor-counter" hidden></footer>'
-        if counter in page:
-            page = page.replace(counter, counter + '\n    ' + COPYRIGHT_FOOTER, 1)
+    if 'id="vault-footer"' not in page:
+        if OLD_COUNTER in page:
+            page = page.replace(OLD_COUNTER, FOOTER, 1)
+            page = page.replace('\n    ' + OLD_COPYRIGHT_FOOTER, '', 1)
+        elif OLD_COPYRIGHT_FOOTER in page:
+            page = page.replace(OLD_COPYRIGHT_FOOTER, FOOTER, 1)
         else:
-            page = page.replace('</body>', COPYRIGHT_FOOTER + '\n</body>', 1)
-    return page
+            page = page.replace('</body>', FOOTER + '\n</body>', 1)
+    return page.replace('visitor-counter.js?v=6', 'visitor-counter.js?v=7')
 
 def robots_txt():
     return ('User-agent: *\nAllow: /\n\n'

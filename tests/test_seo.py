@@ -37,7 +37,8 @@ class SeoTests(unittest.TestCase):
                 head, body = content.split('</head>')
                 self.assertEqual(head.count(index.AI_META), 1)
                 self.assertEqual(head.count(index.COPYRIGHT_META), 1)
-                self.assertEqual(body.count(index.COPYRIGHT_FOOTER), 1)
+                self.assertEqual(head.count(index.FOOTER_CSS), 1)
+                self.assertEqual(body.count(index.FOOTER), 1)
             self.assertEqual(first['google123.html'].decode(), verification)
             self.assertIn(f'href="{index.SITE_URL}/las.html"', first['kapitel.html'].decode())
             sitemap = first['sitemap.xml'].decode()
@@ -51,15 +52,20 @@ class SeoTests(unittest.TestCase):
                 self.assertTrue(robots.can_fetch(bot, '/some-page'))
             self.assertIn(f'Sitemap: {index.SITE_URL}/sitemap.xml', first['robots.txt'].decode())
 
-    def test_copyright_follows_counter_and_does_not_depend_on_it(self):
+    def test_legacy_footers_are_combined_idempotently(self):
         source = page('Kapitel').replace(
-            '</body>', '<footer class="vault-footer" id="vault-visitor-counter" hidden></footer></body>')
+            '</body>', index.OLD_COUNTER + '\n    ' + index.OLD_COPYRIGHT_FOOTER
+            + '<script defer src="visitor-counter.js?v=6"></script></body>')
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'kapitel.html'
             path.write_text(source, encoding='utf-8')
             index.apply_seo(['kapitel.html'], {}, tmp)
             content = path.read_text(encoding='utf-8')
-            self.assertIn('hidden></footer>\n    ' + index.COPYRIGHT_FOOTER, content)
+            self.assertEqual(content.count(index.FOOTER), 1)
+            self.assertNotIn(index.OLD_COUNTER, content)
+            self.assertNotIn(index.OLD_COPYRIGHT_FOOTER, content)
+            self.assertIn('visitor-counter.js?v=7', content)
+            self.assertEqual(index.add_protection(content), content)
 
 
 if __name__ == '__main__':

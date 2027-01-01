@@ -67,8 +67,9 @@ class WebManifestTests(unittest.TestCase):
                 page = path.read_text(encoding='utf-8')
                 if page.strip() == f'google-site-verification: {path.name}':
                     continue
-                self.assertIn('<footer class="vault-footer" id="vault-visitor-counter" hidden></footer>', page)
-                self.assertIn('<script defer src="visitor-counter.js?v=6"></script>', page)
+                self.assertEqual(page.count(index.FOOTER), 1)
+                self.assertEqual(page.count(index.FOOTER_CSS), 1)
+                self.assertIn('<script defer src="visitor-counter.js?v=7"></script>', page)
 
     def test_generator_includes_icon_metadata(self):
         files = mock_open()
@@ -87,8 +88,9 @@ class WebManifestTests(unittest.TestCase):
         for page in pages:
             for link in LINKS:
                 self.assertIn(link, page)
-            self.assertIn('<footer class="vault-footer" id="vault-visitor-counter" hidden></footer>', page)
-            self.assertIn('<script defer src="visitor-counter.js?v=6"></script>', page)
+            self.assertIn(index.FOOTER, page)
+            self.assertIn(index.FOOTER_CSS, page)
+            self.assertIn('<script defer src="visitor-counter.js?v=7"></script>', page)
             self.assertIn(f'<link rel="stylesheet" href="mobile-menu.css?v={index.ASSET_VERSION}">', page)
             self.assertIn(
                 '<a href="#" style="max-width: 110px; line-height: 1.2;">'

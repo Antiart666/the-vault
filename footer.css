@@ -1,0 +1,40 @@
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    margin: 0;
+}
+
+.site-footer {
+    box-sizing: border-box;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    width: 100%;
+    margin: auto 0 0;
+    padding: 14px 24px;
+    border-top: 1px solid #6f5c3f;
+    background: #0d1117;
+    color: #c7bca9;
+    font: 0.8rem/1.5 Georgia, serif;
+}
+
+#vault-visitor-counter {
+    color: #d3ba83;
+    white-space: nowrap;
+}
+
+#vault-visitor-counter[hidden] {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    .site-footer {
+        flex-direction: column;
+        justify-content: center;
+        text-align: center;
+        padding: 14px 16px;
+    }
+}

@@ -106,6 +106,7 @@ body {
     <link rel="stylesheet" href="mobile-menu.css?v=10">
     <link rel="stylesheet" href="menu-accent.css?v=10">
     <script defer src="menu-active.js?v=10"></script>
+    <link rel="stylesheet" href="footer.css?v=1">
     <meta name="robots" content="noai, noimageai">
     <meta name="copyright" content="© Antichrister / Antiart. All rights reserved.">
     </head><body>
@@ -115,9 +116,8 @@ body {
     <div id="filmCardOverlay"><div class="archival-card" onclick="event.stopPropagation()"><span class="card-close" onclick="closeCard()">&times;</span><h2 id="cardTitle"></h2><div id="cardContent" class="card-details"></div><a href="#" id="cardIMDB" target="_blank" class="imdb-btn">Visa på IMDB</a></div></div>
 
     <div class="reading-room"><h1>NA 17 september 1995 Violent Vision</h1><img src="Pressklipp/NA_17_september_1995_Violent_Vision.jpg" style="max-width:100%; cursor:zoom-in;"><div class="page-nav"><a id="prevBtn" class="nav-btn hidden">← föregående</a><a id="nextBtn" class="nav-btn hidden">nästa →</a></div></div>
-    <footer class="vault-footer" id="vault-visitor-counter" hidden></footer>
-    <footer id="vault-copyright" style="padding:12px 16px;text-align:center;color:#c7bca9;background:rgba(13,17,23,.85);font:0.8rem Georgia,serif;">© 2027 Antiart / Antichrister. All rights reserved. No AI training permitted.</footer>
-    <script defer src="visitor-counter.js?v=6"></script>
+    <footer class="site-footer" id="vault-footer"><span id="vault-copyright">© 2027 Antiart / Antichrister. All rights reserved. No AI training permitted.</span><span id="vault-visitor-counter" hidden></span></footer>
+    <script defer src="visitor-counter.js?v=7"></script>
     
     <script>
     function handleLogoClick() { if (window.innerWidth <= 1300) { toggleMenu(); } else { window.location.href = 'index.html'; } }
