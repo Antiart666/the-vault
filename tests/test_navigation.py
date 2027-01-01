@@ -47,7 +47,10 @@ class NavigationTests(unittest.TestCase):
                     self.assertEqual(link['rel'], 'noopener noreferrer')
                 self.assertIn(index.INSTAGRAM_ICON, menu)
                 self.assertNotIn('href="arkiv.html"', menu)
-        self.assertIn('<details class="external-mobile">', mobile)
+        self.assertNotIn('<details', mobile)
+        for url in ('https://the-art-vault-six.vercel.app/',
+                    'https://www.instagram.com/antichrister_antiart/'):
+            self.assertIn(f'<a class="mobile-tile" href="{url}"', mobile)
         self.assertIn('max-width: 252px', index.CSS_CODE)
         self.assertIn('max-width: 117px', index.CSS_CODE)
 
@@ -59,6 +62,13 @@ class NavigationTests(unittest.TestCase):
             'legacy.html': ("<nav class='main-nav'><ul>"
                             '<li><a href="arkiv.html">SÖK I ARKIVET</a></li>'
                             '</ul></nav><p>Artikel</p>'),
+            'overlay.html': ('<nav class="main-nav"><ul class="nav-links"></ul></nav>'
+                             '<div id="mobileMenuOverlay"><div class="mobile-grid">'
+                             '<a href="index.html" class="mobile-tile">hem</a>'
+                             + index.EXTERNAL_DROPDOWN + '</div></div><p>Artikel</p>'),
+            'standalone.html': ('<nav class="main-nav"><ul class="nav-links"></ul></nav>'
+                                '<div class="external-standalone">' + index.EXTERNAL_DROPDOWN
+                                + '</div><p>Artikel</p>'),
         }
         with tempfile.TemporaryDirectory() as tmp:
             for name, contents in pages.items():
@@ -74,6 +84,33 @@ class NavigationTests(unittest.TestCase):
                     self.assertIn(index.INSTAGRAM_ICON, contents)
             self.assertIn('external-standalone', first['modern.html'])
             self.assertIn('external-legacy', first['legacy.html'])
+            self.assertIn(index.EXTERNAL_MOBILE, first['modern.html'])
+            self.assertIn(index.EXTERNAL_LEGACY_DIRECT, first['legacy.html'])
+            for name in ('overlay.html', 'standalone.html'):
+                self.assertIn(index.EXTERNAL_MOBILE, first[name])
+                self.assertNotIn('<details', first[name])
+
+    def test_published_mobile_menus_have_direct_external_links(self):
+        counts = {'overlay': 0, 'standalone': 0, 'legacy': 0}
+        for path in ROOT.glob('*.html'):
+            page = path.read_text(encoding='utf-8')
+            overlay = re.search(r'<div id="mobileMenuOverlay">.*?</div></div>', page, re.DOTALL)
+            standalone = re.search(r'<div class="external-standalone">.*?</div>', page, re.DOTALL)
+            if overlay or standalone:
+                kind = 'overlay' if overlay else 'standalone'
+                menu = (overlay or standalone).group()
+                with self.subTest(page=path.name):
+                    self.assertIn(index.EXTERNAL_MOBILE, menu)
+                    self.assertNotIn('<details', menu)
+            elif 'external-legacy' in page:
+                kind = 'legacy'
+                with self.subTest(page=path.name):
+                    self.assertIn(index.EXTERNAL_LEGACY_DIRECT, page)
+                    self.assertIn('name="viewport"', page)
+            else:
+                continue
+            counts[kind] += 1
+        self.assertTrue(all(counts.values()), counts)
 
     def test_search_fields_are_removed(self):
         for name in ('arkiv.html', 'the_vault.html', 'samlingen.html', 'databas.html'):

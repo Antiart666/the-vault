@@ -92,6 +92,7 @@ class WebManifestTests(unittest.TestCase):
             self.assertIn(index.FOOTER_CSS, page)
             self.assertIn('<script defer src="visitor-counter.js?v=7"></script>', page)
             self.assertIn(f'<link rel="stylesheet" href="mobile-menu.css?v={index.ASSET_VERSION}">', page)
+            self.assertIn(index.EXTERNAL_MOBILE, page)
             self.assertIn(
                 '<a href="#" style="max-width: 110px; line-height: 1.2;">'
                 'Mondofilmer ▼</a>',

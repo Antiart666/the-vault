@@ -4,6 +4,7 @@
 description och canonical i alla sidor. Byter sajten adress ändras `SITE_URL` i `index.py`.
 Navigering och externa länkar definieras i `index.py`; byggskriptet synkroniserar
 även menyn på äldre och skyddade sidor utan att skriva över deras innehåll.
+Mobilmenyn visar externa länkar direkt; desktopmenyn behåller rullgardinen.
 
 `robots.txt` tillåter vanliga sökmotorer men avvisar angivna AI-bottar.
 Sidorna märks även med `noai`, `noimageai` och copyright. Detta är signaler

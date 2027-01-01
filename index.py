@@ -13,7 +13,7 @@ CSV_FILE = 'Filmlista - Blad1.csv'
 PDF_INPUT = 'Pressklipp'
 VAULT_PASSWORD = '46275Thevault'
 # Räkna upp när menu-accent.css eller menu-active.js ändras (cache-busting).
-ASSET_VERSION = 11
+ASSET_VERSION = 12
 # Sajtens live-adress (utan avslutande snedstreck); används i canonical, sitemap.xml och robots.txt.
 SITE_URL = 'https://the-vault-of-antichrister.vercel.app'
 AI_CRAWLERS = (
@@ -55,9 +55,14 @@ EXTERNAL_LINKS = (
 )
 EXTERNAL_DESKTOP = ('<li class="nav-item external-links"><a href="#">Länkar ▼</a>'
                     '<div class="dropdown-content">' + EXTERNAL_LINKS + '</div></li>')
-EXTERNAL_MOBILE = ('<details class="external-mobile"><summary class="mobile-tile">Länkar '
-                   '<span class="dropdown-arrow">▼</span></summary><section class="external-panel">'
-                   + EXTERNAL_LINKS + '</section></details>')
+EXTERNAL_DROPDOWN = ('<details class="external-mobile"><summary class="mobile-tile">Länkar '
+                     '<span class="dropdown-arrow">▼</span></summary><section class="external-panel">'
+                     + EXTERNAL_LINKS + '</section></details>')
+EXTERNAL_MOBILE = EXTERNAL_LINKS.replace('<a href=', '<a class="mobile-tile" href=')
+EXTERNAL_LEGACY_DIRECT = ''.join(
+    '<li class="external-legacy-direct">' + link + '</a></li>'
+    for link in EXTERNAL_MOBILE.split('</a>') if link
+)
 CATEGORIES = ['Recensioner', 'Artiklar', 'Uppsats', 'Intervjuer', 'Filmhistoria', 'Information om The Vault']
 ALPHABETICAL_CATEGORIES = {'Recensioner', 'Artiklar', 'Intervjuer', 'Information om The Vault'}
 EXTRA_CATEGORY_DIRS = {
@@ -1026,10 +1031,15 @@ def sync_page_assets(directory='.'):
             if b'class="nav-links"' in nav:
                 addition = EXTERNAL_DESKTOP.encode()
             else:
-                addition = (f'<li class="external-legacy">{EXTERNAL_MOBILE}</li>').encode()
+                addition = (f'<li class="external-legacy">{EXTERNAL_DROPDOWN}</li>'
+                            f'{EXTERNAL_LEGACY_DIRECT}').encode()
             pos = nav.rfind(b'</ul>')
             if pos != -1:
                 nav = nav[:pos] + addition + nav[pos:]
+        if b'external-legacy' in nav and b'external-legacy-direct' not in nav:
+            pos = nav.rfind(b'</ul>')
+            if pos != -1:
+                nav = nav[:pos] + EXTERNAL_LEGACY_DIRECT.encode() + nav[pos:]
         return nav
 
     for name in os.listdir(directory):
@@ -1038,7 +1048,17 @@ def sync_page_assets(directory='.'):
         path = os.path.join(directory, name)
         with open(path, 'rb') as f:
             old = f.read()
-        new = re.sub(rb'(mobile-menu\.css)(?:\?v=\d+)?', rb'\g<1>?v=%d' % ASSET_VERSION, old)
+        if b'<nav class=' in old and b'name="viewport"' not in old and b"name='viewport'" not in old:
+            old_head_end = old.find(b'</head>')
+            if old_head_end != -1:
+                old_with_viewport = (old[:old_head_end] +
+                                     b'<meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+                                     old[old_head_end:])
+            else:
+                old_with_viewport = old
+        else:
+            old_with_viewport = old
+        new = re.sub(rb'(mobile-menu\.css)(?:\?v=\d+)?', rb'\g<1>?v=%d' % ASSET_VERSION, old_with_viewport)
         new = re.sub(rb'(menu-accent\.css|menu-active\.js)\?v=\d+',
                      rb'\g<1>?v=%d' % ASSET_VERSION, new)
         new = new.replace(OLD_LOGO.encode(), LOGO_LINK.encode())
@@ -1048,10 +1068,18 @@ def sync_page_assets(directory='.'):
                      count=1, flags=re.DOTALL)
         new = re.sub(rb'<a href="arkiv\.html" class="mobile-tile">s\xc3\xb6k arkiv</a>', b'', new)
         overlay = re.search(rb'<div id="mobileMenuOverlay">.*?</div></div>', new, re.DOTALL)
-        if overlay and b'external-mobile' not in overlay.group():
-            end = overlay.end() - len(b'</div></div>')
-            new = new[:end] + EXTERNAL_MOBILE.encode() + new[end:]
-        elif not overlay and b'class="nav-links"' in new and b'external-standalone' not in new:
+        if overlay:
+            mobile = overlay.group()
+            mobile = re.sub(rb'<details class="external-mobile">.*?</details>',
+                            lambda _: EXTERNAL_MOBILE.encode(), mobile, flags=re.DOTALL)
+            if b'the-art-vault-six.vercel.app' not in mobile:
+                end = len(mobile) - len(b'</div></div>')
+                mobile = mobile[:end] + EXTERNAL_MOBILE.encode() + mobile[end:]
+            new = new[:overlay.start()] + mobile + new[overlay.end():]
+        elif b'external-standalone' in new:
+            new = re.sub(rb'(<div class="external-standalone">)<details class="external-mobile">.*?</details>',
+                         lambda m: m.group(1) + EXTERNAL_MOBILE.encode(), new, flags=re.DOTALL)
+        elif b'class="nav-links"' in new:
             nav_end = re.search(rb'<nav class=["\']main-nav["\']>.*?</nav>', new, re.DOTALL)
             if nav_end:
                 standalone = ('<div class="external-standalone">' + EXTERNAL_MOBILE + '</div>').encode()

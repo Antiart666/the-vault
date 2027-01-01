@@ -35,35 +35,8 @@ function updateCurrentMenuLinks() {
 updateCurrentMenuLinks();
 window.addEventListener('hashchange', updateCurrentMenuLinks);
 
-let tapTimer = null;
-
-function clearTapped() {
-    clearTimeout(tapTimer);
-    tapTimer = null;
-    document.querySelectorAll('.is-tapped').forEach(link => link.classList.remove('is-tapped'));
-}
-
-// Lys upp det tryckta valet en kort stund innan sidan byts.
-function highlightTap(event) {
-    const link = event.target.closest?.('.main-nav a[href], #mobileMenuOverlay a[href]');
-    // defaultPrevented: länken hanteras redan, t.ex. lösenordsfrågan för The Vault.
-    if (!link || event.defaultPrevented || event.button > 0 ||
-        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (!window.matchMedia('(max-width: 1300px), (pointer: coarse)').matches) return;
-
-    const href = link.getAttribute('href');
-    if (href.startsWith('#') || link.target || link.hasAttribute('download') ||
-        new URL(link.href).origin !== new URL(window.location.href).origin) return;
-
-    event.preventDefault();
-    clearTapped();
-    link.classList.add('is-tapped');
-    tapTimer = setTimeout(() => { window.location.href = link.href; }, 140);
-}
-
 // Bakåtknappen kan återställa sidan med menyn öppen och scrollen låst (bfcache).
 window.addEventListener('pageshow', event => {
-    clearTapped();
     const overlay = document.getElementById('mobileMenuOverlay');
     if (!event.persisted || !overlay) return;
     overlay.style.display = 'none';
@@ -123,7 +96,7 @@ function toggleDetails(event) {
 
 // Hover-scroll: musen nära menyns över- eller nederkant rullar listan.
 // Gäller även vid reducerad rörelse, eftersom användaren själv styr den med musen.
-const hoverScrollMenus = '.main-nav .dropdown-content, #mobileMenuOverlay, .reading-room #toc';
+const hoverScrollMenus = '.main-nav .dropdown-content, .reading-room #toc';
 let hoverScroll = null;
 
 function stopHoverScroll() {
@@ -180,5 +153,4 @@ if (document.addEventListener) {
     document.addEventListener('mouseover', fitDropdown);
     document.addEventListener('focusin', fitDropdown);
     document.addEventListener('click', toggleDetails);
-    document.addEventListener('click', highlightTap);
 }
