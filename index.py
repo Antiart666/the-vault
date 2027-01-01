@@ -12,7 +12,7 @@ CSV_FILE = 'Filmlista - Blad1.csv'
 PDF_INPUT = 'Pressklipp'
 VAULT_PASSWORD = '46275Thevault'
 # Räkna upp när menu-accent.css eller menu-active.js ändras (cache-busting).
-ASSET_VERSION = 8
+ASSET_VERSION = 9
 OLD_LOGO = '<img src="logo.png" onclick="handleLogoClick()" class="vault-logo">'
 # Länken går till startsidan; på mobil öppnar handleLogoClick menyn i stället.
 LOGO_LINK = ('<a href="index.html" class="logo-link" aria-label="Meny och startsida" '

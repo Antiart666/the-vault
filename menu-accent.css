@@ -149,6 +149,21 @@
     }
 }
 
+.main-nav a,
+#mobileMenuOverlay a {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Sätts av menu-active.js vid tryck, precis före sidbytet. */
+.main-nav .nav-links a.is-tapped,
+#mobileMenuOverlay .mobile-tile.is-tapped {
+    color: #d4af37 !important;
+    background: rgba(212, 175, 55, 0.16);
+    box-shadow: inset 0 0 0 1px #d4af37, 0 0 16px rgba(212, 175, 55, 0.55);
+    transition: none;
+}
+
 /* Rullmenyer: stängda med visibility i stället för display så att de kan tonas in.
    --dropdown-room sätts av menu-active.js till utrymmet ner till skärmens kant. */
 .main-nav .nav-links > li > .dropdown-content {

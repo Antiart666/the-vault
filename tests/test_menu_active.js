@@ -129,6 +129,55 @@ test('mobile links are not intercepted and touch scrolling has no custom handler
     assert.equal(Object.keys(handlers).some(name => name.startsWith('touch')), false);
 });
 
+test('a tapped menu link lights up before navigating and is cleared on back', () => {
+    const handlers = {};
+    const windowHandlers = {};
+    const timers = [];
+    const tapped = new Set();
+    const link = href => ({
+        href: new URL(href, 'https://example.test/').href,
+        getAttribute: () => href,
+        hasAttribute: () => false,
+        classList: { add() { tapped.add(href); }, remove() { tapped.delete(href); } },
+    });
+    const links = [link('a.html'), link('b.html')];
+    const document = {
+        querySelectorAll: selector => selector === '.is-tapped' ? links : [],
+        getElementById: () => null,
+        addEventListener: (name, fn) => { (handlers[name] ||= []).push(fn); },
+    };
+    const window = {
+        location: { href: 'https://example.test/' },
+        addEventListener: (name, fn) => { windowHandlers[name] = fn; },
+        matchMedia: () => ({ matches: true }),
+    };
+    vm.runInNewContext(script, {
+        URL, window, document,
+        setTimeout: (fn, ms) => timers.push({ fn, ms }),
+        clearTimeout: id => { if (id) timers[id - 1].fn = null; },
+    });
+    const click = (target, extra) => {
+        const event = { button: 0, target: { closest: s => s.includes('#mobileMenuOverlay') ? target : null },
+            preventDefault() { this.defaultPrevented = true; }, ...extra };
+        handlers.click.forEach(fn => fn(event));
+    };
+
+    click(links[0], { defaultPrevented: true });
+    click(link('https://elsewhere.test/'));
+    assert.equal(timers.length, 0);
+
+    click(links[0]);
+    click(links[1]);
+    assert.deepEqual([...tapped], ['b.html']);
+    assert.equal(window.location.href, 'https://example.test/');
+    assert.deepEqual(timers.map(t => [Boolean(t.fn), t.ms]), [[false, 140], [true, 140]]);
+    timers[1].fn();
+    assert.equal(window.location.href, 'https://example.test/b.html');
+
+    windowHandlers.pageshow({ persisted: true });
+    assert.equal(tapped.size, 0);
+});
+
 test('a summary opens and closes on successive clicks', () => {
     const handlers = {};
     const panel = { style: {}, getBoundingClientRect: () => ({ height: 100 }) };
@@ -140,7 +189,7 @@ test('a summary opens and closes on successive clicks', () => {
     const document = {
         querySelectorAll: () => [],
         querySelector: () => null,
-        addEventListener: (name, fn) => { handlers[name] = fn; },
+        addEventListener: (name, fn) => { handlers[name] ||= fn; }, // toggleDetails registreras först
     };
     const window = {
         location: { href: 'https://example.test/' }, innerHeight: 600,
