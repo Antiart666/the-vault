@@ -12,7 +12,12 @@ CSV_FILE = 'Filmlista - Blad1.csv'
 PDF_INPUT = 'Pressklipp'
 VAULT_PASSWORD = '46275Thevault'
 # Räkna upp när menu-accent.css eller menu-active.js ändras (cache-busting).
-ASSET_VERSION = 7
+ASSET_VERSION = 8
+OLD_LOGO = '<img src="logo.png" onclick="handleLogoClick()" class="vault-logo">'
+# Länken går till startsidan; på mobil öppnar handleLogoClick menyn i stället.
+LOGO_LINK = ('<a href="index.html" class="logo-link" aria-label="Meny och startsida" '
+             'onclick="event.preventDefault(); handleLogoClick()">'
+             '<img src="logo.png" class="vault-logo" alt=""></a>')
 CATEGORIES = ['Recensioner', 'Artiklar', 'Uppsats', 'Intervjuer', 'Filmhistoria', 'Information om The Vault']
 ALPHABETICAL_CATEGORIES = {'Recensioner', 'Artiklar', 'Intervjuer', 'Information om The Vault'}
 EXTRA_CATEGORY_DIRS = {
@@ -702,7 +707,7 @@ def write_site():
     <link rel="stylesheet" href="menu-accent.css?v=[[ASSET_VERSION]]">
     <script defer src="menu-active.js?v=[[ASSET_VERSION]]"></script>
     </head><body>
-    <nav class="main-nav"><div class="nav-container"><img src="logo.png" onclick="handleLogoClick()" class="vault-logo"><ul class="nav-links">[[NAV]]</ul><button class="mobile-menu-btn" onclick="toggleMenu()">MENY</button></div></nav>
+    <nav class="main-nav"><div class="nav-container">[[LOGO]]<ul class="nav-links">[[NAV]]</ul><button class="mobile-menu-btn" onclick="toggleMenu()">MENY</button></div></nav>
     <div id="mobileMenuOverlay"><span class="close-menu" onclick="toggleMenu()" style="position:absolute; top:20px; right:30px; font-size:40px; color:white; cursor:pointer;">&times;</span><div class="mobile-grid">[[MOBILE_NAV]]</div></div>
     
     <div id="filmCardOverlay"><div class="archival-card" onclick="event.stopPropagation()"><span class="card-close" onclick="closeCard()">&times;</span><h2 id="cardTitle"></h2><div id="cardContent" class="card-details"></div><a href="#" id="cardIMDB" target="_blank" class="imdb-btn">Visa på IMDB</a></div></div>
@@ -788,7 +793,7 @@ def write_site():
     </script></body></html>"""
 
     def render(body, show_btns=True):
-        t = master_template.replace("[[ASSET_VERSION]]", str(ASSET_VERSION)).replace("[[SITENAME]]", SITE_NAME).replace("[[CSS]]", CSS_CODE).replace("[[NAV]]", nav_html).replace("[[MOBILE_NAV]]", mobile_grid_html).replace("[[SLUGS]]", json.dumps(all_content_slugs)).replace("[[FILM_DB_JSON]]", json.dumps(filmlista)).replace("[[DB_JSON]]", json.dumps(site_data)).replace("[[ROOM_ROUTES_JSON]]", json.dumps(room_routes)).replace("[[VAULT_PASSWORD_JSON]]", json.dumps(VAULT_PASSWORD))
+        t = master_template.replace("[[ASSET_VERSION]]", str(ASSET_VERSION)).replace("[[LOGO]]", LOGO_LINK).replace("[[SITENAME]]", SITE_NAME).replace("[[CSS]]", CSS_CODE).replace("[[NAV]]", nav_html).replace("[[MOBILE_NAV]]", mobile_grid_html).replace("[[SLUGS]]", json.dumps(all_content_slugs)).replace("[[FILM_DB_JSON]]", json.dumps(filmlista)).replace("[[DB_JSON]]", json.dumps(site_data)).replace("[[ROOM_ROUTES_JSON]]", json.dumps(room_routes)).replace("[[VAULT_PASSWORD_JSON]]", json.dumps(VAULT_PASSWORD))
         nav_btns = '<div class="page-nav"><a id="prevBtn" class="nav-btn hidden">← föregående</a><a id="nextBtn" class="nav-btn hidden">nästa →</a></div>' if show_btns else ''
         return t.replace("[[BODY]]", body.replace("[[NAV_BTNS]]", nav_btns))
 
@@ -867,8 +872,8 @@ def write_site():
     if "index.html" not in protected_files:
         with open("index.html", "w", encoding="utf-8") as f: f.write(render('<div style="height:60vh;"></div>[[NAV_BTNS]]', show_btns=False))
 
-def sync_asset_versions(directory='.'):
-    """Uppdaterar bara versionsparametern, även i skyddade och äldre sidor."""
+def sync_page_assets(directory='.'):
+    """Uppdaterar bara versionsparametern och loggalänken, även i skyddade och äldre sidor."""
     for name in os.listdir(directory):
         if not name.endswith('.html'):
             continue
@@ -877,11 +882,12 @@ def sync_asset_versions(directory='.'):
             old = f.read()
         new = re.sub(rb'(menu-accent\.css|menu-active\.js)\?v=\d+',
                      rb'\g<1>?v=%d' % ASSET_VERSION, old)
+        new = new.replace(OLD_LOGO.encode(), LOGO_LINK.encode())
         if new != old:
             with open(path, 'wb') as f:
                 f.write(new)
 
 if __name__ == "__main__":
     write_site()
-    sync_asset_versions()
+    sync_page_assets()
     print("✅ Uppdatering klar! Sidan är redo för Vercel.")

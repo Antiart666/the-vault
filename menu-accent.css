@@ -75,11 +75,27 @@
     color: #d4af37;
 }
 
+/* Loggan är en länk. Länken bär placeringen så att headerns layout inte ändras. */
+.main-nav .logo-link {
+    position: absolute;
+    top: 20px;
+    left: 30px;
+    z-index: 1100;
+    display: block;
+    line-height: 0;
+    pointer-events: auto;
+    touch-action: manipulation;
+}
+
+.main-nav .logo-link .vault-logo {
+    position: static;
+}
+
 /* Mobilmenyn. Samma brytpunkt som MENY-knappen i sidmallen (1000px). */
 @media (max-width: 1000px) {
-    /* Loggan hänger ner utanför sidhuvudet och får inte fånga tryck. */
-    .main-nav .vault-logo {
-        pointer-events: none;
+    .main-nav .logo-link {
+        top: 15px;
+        left: 15px;
     }
 
     .main-nav .mobile-menu-btn {
@@ -92,7 +108,15 @@
     }
 
     #mobileMenuOverlay {
+        box-sizing: border-box;
+        height: 100%;
+        height: 100dvh; /* sista valet ska inte hamna bakom webbläsarens verktygsfält */
+        padding: 76px 16px 24px;
         z-index: 12000;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        touch-action: pan-y;
     }
 
     #mobileMenuOverlay .close-menu {
@@ -106,6 +130,10 @@
         display: flex;
         flex-direction: column;
         gap: 8px;
+        padding: 0;
+        /* Alltid minst 1px att scrolla: annars gäller inte overscroll-behavior
+           och ett drag nedåt går vidare till sidan och laddar om den. */
+        min-height: calc(100% + 1px);
     }
 
     #mobileMenuOverlay .mobile-tile {
