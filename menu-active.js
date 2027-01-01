@@ -35,6 +35,14 @@ function updateCurrentMenuLinks() {
 updateCurrentMenuLinks();
 window.addEventListener('hashchange', updateCurrentMenuLinks);
 
+// Bakåtknappen kan återställa sidan med menyn öppen och scrollen låst (bfcache).
+window.addEventListener('pageshow', event => {
+    const overlay = document.getElementById('mobileMenuOverlay');
+    if (!event.persisted || !overlay) return;
+    overlay.style.display = 'none';
+    document.body.style.overflow = '';
+});
+
 // Toppmenyn sitter fast, så sidscroll flyttar den inte. Begränsa höjden i stället.
 function fitDropdown(event) {
     const item = event.target.closest?.('.main-nav .nav-links > li');

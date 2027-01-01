@@ -75,6 +75,52 @@
     color: #d4af37;
 }
 
+/* Mobilmenyn. Samma brytpunkt som MENY-knappen i sidmallen (1000px). */
+@media (max-width: 1000px) {
+    /* Loggan hänger ner utanför sidhuvudet och får inte fånga tryck. */
+    .main-nav .vault-logo {
+        pointer-events: none;
+    }
+
+    .main-nav .mobile-menu-btn {
+        position: relative;
+        z-index: 1200;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 12px 16px;
+        touch-action: manipulation;
+    }
+
+    #mobileMenuOverlay {
+        z-index: 12000;
+    }
+
+    #mobileMenuOverlay .close-menu {
+        width: 44px;
+        height: 44px;
+        line-height: 44px;
+        text-align: center;
+    }
+
+    #mobileMenuOverlay .mobile-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    #mobileMenuOverlay .mobile-tile {
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        min-height: 44px;
+        padding: 12px 16px;
+        border-left: 3px solid #d4af37;
+        touch-action: manipulation;
+    }
+}
+
 /* Rullmenyer: stängda med visibility i stället för display så att de kan tonas in.
    --dropdown-room sätts av menu-active.js till utrymmet ner till skärmens kant. */
 .main-nav .nav-links > li > .dropdown-content {
