@@ -697,7 +697,7 @@ def write_site():
     <link rel="manifest" href="manifest.json">
     <style>[[CSS]]</style>
     <link rel="stylesheet" href="mobile-menu.css">
-    <link rel="stylesheet" href="menu-accent.css?v=5">
+    <link rel="stylesheet" href="menu-accent.css?v=6">
     <script defer src="menu-active.js?v=5"></script>
     </head><body>
     <nav class="main-nav"><div class="nav-container"><img src="logo.png" onclick="handleLogoClick()" class="vault-logo"><ul class="nav-links">[[NAV]]</ul><button class="mobile-menu-btn" onclick="toggleMenu()">MENY</button></div></nav>
@@ -707,7 +707,7 @@ def write_site():
 
     [[BODY]]
     <footer class="vault-footer" id="vault-visitor-counter" hidden></footer>
-    <script defer src="visitor-counter.js"></script>
+    <script defer src="visitor-counter.js?v=6"></script>
     
     <script>
     function handleLogoClick() { if (window.innerWidth <= 1000) { toggleMenu(); } else { window.location.href = 'index.html'; } }

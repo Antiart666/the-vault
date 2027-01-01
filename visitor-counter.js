@@ -15,9 +15,9 @@
     }
 
     const style = document.createElement('style');
-    style.textContent = '.vault-footer{padding:24px 16px;text-align:center;' +
-        'border-top:1px solid #30363d;background:rgba(13,17,23,.94);' +
-        'color:#a89c87;font:0.8rem Georgia,serif;letter-spacing:.06em}' +
+    style.textContent = '.vault-footer{width:fit-content;max-width:100%;margin:0 auto;' +
+        'padding:12px 0;text-align:center;border:0;background:transparent;' +
+        'color:#a89c87;opacity:.75;font:0.8rem Georgia,serif;letter-spacing:.06em}' +
         '.vault-footer[hidden]{display:none}';
     document.head.appendChild(style);
 

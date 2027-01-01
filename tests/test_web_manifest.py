@@ -64,7 +64,7 @@ class WebManifestTests(unittest.TestCase):
             with self.subTest(page=path.name):
                 page = path.read_text(encoding='utf-8')
                 self.assertIn('<footer class="vault-footer" id="vault-visitor-counter" hidden></footer>', page)
-                self.assertIn('<script defer src="visitor-counter.js"></script>', page)
+                self.assertIn('<script defer src="visitor-counter.js?v=6"></script>', page)
 
     def test_generator_includes_icon_metadata(self):
         files = mock_open()
@@ -84,7 +84,7 @@ class WebManifestTests(unittest.TestCase):
             for link in LINKS:
                 self.assertIn(link, page)
             self.assertIn('<footer class="vault-footer" id="vault-visitor-counter" hidden></footer>', page)
-            self.assertIn('<script defer src="visitor-counter.js"></script>', page)
+            self.assertIn('<script defer src="visitor-counter.js?v=6"></script>', page)
             self.assertIn('<link rel="stylesheet" href="mobile-menu.css">', page)
             self.assertIn(
                 '<a href="#" style="max-width: 110px; line-height: 1.2;">'
