@@ -50,7 +50,7 @@
         overflow: hidden;
         overscroll-behavior: contain;
         background: #0d1117;
-        padding: 210px 20px 24px;
+        padding: 234px 20px 24px;
     }
 
     #mobileMenuOverlay .close-menu {
@@ -70,12 +70,13 @@
     #mobileMenuOverlay .mobile-grid {
         display: flex;
         flex-direction: column;
+        align-items: center;
         flex: 1;
         min-height: 0;
         overflow-y: auto;
         overscroll-behavior: contain;
-        gap: 8px;
-        padding: 0;
+        gap: 16px;
+        padding: 8px 8px 12px;
     }
 
     #mobileMenuOverlay .mobile-tile {
@@ -83,7 +84,11 @@
         display: flex;
         align-items: center;
         justify-content: center;
+        width: fit-content;
+        max-width: 100%;
+        min-width: 44px;
         min-height: 44px;
+        flex-shrink: 0;
         padding: 10px 12px;
         border: 1px solid #444c56;
         border-radius: 6px;

@@ -12,8 +12,8 @@ BASE_INPUT = 'Manus'
 CSV_FILE = 'Filmlista - Blad1.csv'
 PDF_INPUT = 'Pressklipp'
 VAULT_PASSWORD = '46275Thevault'
-# Räkna upp när menu-accent.css eller menu-active.js ändras (cache-busting).
-ASSET_VERSION = 14
+# Räkna upp när menyresurserna ändras (cache-busting).
+ASSET_VERSION = 15
 # Sajtens live-adress (utan avslutande snedstreck); används i canonical, sitemap.xml och robots.txt.
 SITE_URL = 'https://the-vault-of-antichrister.vercel.app'
 AI_CRAWLERS = (
