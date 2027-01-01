@@ -194,7 +194,6 @@ class ReadingRoomsTests(unittest.TestCase):
         match = re.search(r'const readingRoomRoutes = (\{.*?\});', archive)
         self.assertIsNotNone(match)
         routes = json.loads(match.group(1))
-        self.assertIn('readingRoomRoutes[d.fname] || d.fname', archive)
         for cat in ROOMS:
             with self.subTest(category=cat):
                 label = 'Mondofilmer' if cat == 'Uppsats' else cat.lower()

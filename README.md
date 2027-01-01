@@ -2,6 +2,8 @@
 
 `python index.py` skriver även `robots.txt`, `sitemap.xml` och sätter title,
 description och canonical i alla sidor. Byter sajten adress ändras `SITE_URL` i `index.py`.
+Navigering och externa länkar definieras i `index.py`; byggskriptet synkroniserar
+även menyn på äldre och skyddade sidor utan att skriva över deras innehåll.
 
 Besöksräknaren använder den publika tjänsten Abacus och en lokal webbläsarflagga.
 Antalet är ungefärligt: rensad webbplatsdata, privata fönster och olika enheter

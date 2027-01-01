@@ -49,7 +49,7 @@ function highlightTap(event) {
     // defaultPrevented: länken hanteras redan, t.ex. lösenordsfrågan för The Vault.
     if (!link || event.defaultPrevented || event.button > 0 ||
         event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (!window.matchMedia('(max-width: 1000px), (pointer: coarse)').matches) return;
+    if (!window.matchMedia('(max-width: 1300px), (pointer: coarse)').matches) return;
 
     const href = link.getAttribute('href');
     if (href.startsWith('#') || link.target || link.hasAttribute('download') ||

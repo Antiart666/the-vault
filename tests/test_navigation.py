@@ -1,0 +1,75 @@
+import re
+import tempfile
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+
+import index
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class LinkParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'a':
+            self.links.append(dict(attrs))
+
+
+class NavigationTests(unittest.TestCase):
+    def test_external_links_in_both_homepage_menus(self):
+        page = (ROOT / 'index.html').read_text(encoding='utf-8')
+        nav = re.search(r'<nav class="main-nav">.*?</nav>', page, re.DOTALL).group()
+        mobile = re.search(r'<div id="mobileMenuOverlay">.*?</div></div>', page, re.DOTALL).group()
+        for menu in (nav, mobile):
+            with self.subTest(menu=menu[:30]):
+                parser = LinkParser()
+                parser.feed(menu)
+                for url in ('https://the-art-vault-six.vercel.app/',
+                            'https://www.instagram.com/antichrister_antiart/'):
+                    link = next(link for link in parser.links if link.get('href') == url)
+                    self.assertEqual(link['target'], '_blank')
+                    self.assertEqual(link['rel'], 'noopener noreferrer')
+                self.assertIn(index.INSTAGRAM_ICON, menu)
+                self.assertNotIn('href="arkiv.html"', menu)
+        self.assertIn('<details class="external-mobile">', mobile)
+        self.assertIn('max-width: 252px', index.CSS_CODE)
+        self.assertIn('max-width: 117px', index.CSS_CODE)
+
+    def test_sync_preserves_content_and_is_repeatable_for_old_menus(self):
+        pages = {
+            'modern.html': ('<nav class="main-nav"><ul class="nav-links">'
+                            '<li class="nav-item"><a href="arkiv.html">sök</a></li>'
+                            '</ul></nav><p>Artikel</p>'),
+            'legacy.html': ("<nav class='main-nav'><ul>"
+                            '<li><a href="arkiv.html">SÖK I ARKIVET</a></li>'
+                            '</ul></nav><p>Artikel</p>'),
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, contents in pages.items():
+                (Path(tmp) / name).write_text(contents, encoding='utf-8')
+            index.sync_page_assets(tmp)
+            first = {name: (Path(tmp) / name).read_text(encoding='utf-8') for name in pages}
+            index.sync_page_assets(tmp)
+            for name, contents in first.items():
+                with self.subTest(page=name):
+                    self.assertEqual((Path(tmp) / name).read_text(encoding='utf-8'), contents)
+                    self.assertIn('<p>Artikel</p>', contents)
+                    self.assertNotIn('href="arkiv.html"', contents)
+                    self.assertIn(index.INSTAGRAM_ICON, contents)
+            self.assertIn('external-standalone', first['modern.html'])
+            self.assertIn('external-legacy', first['legacy.html'])
+
+    def test_search_fields_are_removed(self):
+        for name in ('arkiv.html', 'the_vault.html', 'samlingen.html', 'databas.html'):
+            with self.subTest(page=name):
+                page = (ROOT / name).read_text(encoding='utf-8')
+                self.assertNotRegex(page, r'<input[^>]*(?:Search|Sök)')
+
+
+if __name__ == '__main__':
+    unittest.main()

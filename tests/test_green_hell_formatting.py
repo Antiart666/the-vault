@@ -1,5 +1,4 @@
 import html
-import json
 import re
 import unittest
 from pathlib import Path
@@ -27,13 +26,10 @@ class GreenHellFormattingTests(unittest.TestCase):
             self.assertTrue(any(re.match(fr'^<p>{number} ', p) for p in content), number)
         self.assertIn('<p class="section-heading">lil. Den italienska kannibalfilmens uppgång och fall</p>', content)
 
-    def test_page_and_search_data_match_the_source(self):
+    def test_page_matches_the_source(self):
         item = next(item for item in index.process_manus() if item['fname'] == PAGE.name)
         page = PAGE.read_text(encoding='utf-8')
         self.assertIn('<div class="content">' + item['content'] + '</div>', page)
-        db = json.loads(re.search(r'const db = (.*);', page).group(1))
-        indexed = next(entry for entry in db if entry['fname'] == PAGE.name)
-        self.assertEqual(indexed['content'], item['content'])
 
 
 if __name__ == '__main__':

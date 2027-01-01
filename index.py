@@ -13,7 +13,7 @@ CSV_FILE = 'Filmlista - Blad1.csv'
 PDF_INPUT = 'Pressklipp'
 VAULT_PASSWORD = '46275Thevault'
 # Räkna upp när menu-accent.css eller menu-active.js ändras (cache-busting).
-ASSET_VERSION = 9
+ASSET_VERSION = 10
 # Sajtens live-adress (utan avslutande snedstreck); används i canonical, sitemap.xml och robots.txt.
 SITE_URL = 'https://the-vault-of-antichrister.vercel.app'
 HOME_DESCRIPTION = ('The Vault of Antichrister – filmrecensioner, artiklar, intervjuer, uppsatser '
@@ -23,6 +23,22 @@ OLD_LOGO = '<img src="logo.png" onclick="handleLogoClick()" class="vault-logo">'
 LOGO_LINK = ('<a href="index.html" class="logo-link" aria-label="Meny och startsida" '
              'onclick="event.preventDefault(); handleLogoClick()">'
              '<img src="logo.png" class="vault-logo" alt=""></a>')
+INSTAGRAM_ICON = ('<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" '
+                  'viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                  'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" '
+                  'aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>'
+                  '<path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>'
+                  '<line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>')
+EXTERNAL_LINKS = (
+    '<a href="https://the-art-vault-six.vercel.app/" target="_blank" rel="noopener noreferrer">The Art Vault</a>'
+    '<a href="https://www.instagram.com/antichrister_antiart/" target="_blank" rel="noopener noreferrer">'
+    + INSTAGRAM_ICON + 'Instagram (@antichrister_antiart)</a>'
+)
+EXTERNAL_DESKTOP = ('<li class="nav-item external-links"><a href="#">Länkar ▼</a>'
+                    '<div class="dropdown-content">' + EXTERNAL_LINKS + '</div></li>')
+EXTERNAL_MOBILE = ('<details class="external-mobile"><summary class="mobile-tile">Länkar '
+                   '<span class="dropdown-arrow">▼</span></summary><section class="external-panel">'
+                   + EXTERNAL_LINKS + '</section></details>')
 CATEGORIES = ['Recensioner', 'Artiklar', 'Uppsats', 'Intervjuer', 'Filmhistoria', 'Information om The Vault']
 ALPHABETICAL_CATEGORIES = {'Recensioner', 'Artiklar', 'Intervjuer', 'Information om The Vault'}
 EXTRA_CATEGORY_DIRS = {
@@ -485,7 +501,7 @@ body {
 .nav-container { max-width: 1400px; margin: 0 auto; padding: 0 30px; height: 110px; display: flex; justify-content: flex-end; align-items: center; position: relative; }
 
 .vault-logo { 
-    max-width: 280px; position: absolute; left: 30px; top: 20px; 
+    max-width: 252px; position: absolute; left: 30px; top: 20px;
     cursor: pointer; z-index: 1100; filter: drop-shadow(0 0 20px rgba(0,0,0,0.6));
     transform: rotate(-5deg); transition: transform 0.3s ease;
     will-change: transform;
@@ -541,7 +557,7 @@ body {
     .mobile-menu-btn { display: block; }
     .main-nav { height: 80px; }
     .nav-container { height: 80px; }
-    .vault-logo { max-width: 130px; top: 15px; left: 15px; transform: rotate(-3deg); }
+    .vault-logo { max-width: 117px; top: 15px; left: 15px; transform: rotate(-3deg); }
     .reading-room { margin: 20px auto; width: 92%; padding: 25px 15px; }
     .mobile-grid { grid-template-columns: 1fr; }
     .archival-card { width: 95%; padding: 20px; }
@@ -664,9 +680,9 @@ def write_site():
     room_items = {cat: reading_room_items(cat) for cat in READING_ROOMS}
     room_routes = reading_room_routes(site_data, room_items)
     
-    nav_html = '<li class="nav-item"><a href="index.html">hem</a></li><li class="nav-item"><a href="arkiv.html">sök</a></li>'
+    nav_html = '<li class="nav-item"><a href="index.html">hem</a></li>'
     
-    mobile_grid_html = '<a href="index.html" class="mobile-tile">hem</a><a href="arkiv.html" class="mobile-tile">sök arkiv</a>'
+    mobile_grid_html = '<a href="index.html" class="mobile-tile">hem</a>'
 
     nav_categories = [cat for cat in CATEGORIES if cat != 'Information om The Vault']
     if pressklipp:
@@ -697,6 +713,9 @@ def write_site():
         nav_html += '<li class="nav-item"><a href="the_vault.html" onclick="return goToVault(event);">the vault</a></li>'
         mobile_grid_html += '<a href="the_vault.html" onclick="return goToVault(event);" class="mobile-tile">the vault</a>'
 
+    nav_html += EXTERNAL_DESKTOP
+    mobile_grid_html += EXTERNAL_MOBILE
+
     master_template = """<!DOCTYPE html><html lang="sv"><head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -708,7 +727,7 @@ def write_site():
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
     <style>[[CSS]]</style>
-    <link rel="stylesheet" href="mobile-menu.css">
+    <link rel="stylesheet" href="mobile-menu.css?v=[[ASSET_VERSION]]">
     <link rel="stylesheet" href="menu-accent.css?v=[[ASSET_VERSION]]">
     <script defer src="menu-active.js?v=[[ASSET_VERSION]]"></script>
     </head><body>
@@ -722,7 +741,7 @@ def write_site():
     <script defer src="visitor-counter.js?v=6"></script>
     
     <script>
-    function handleLogoClick() { if (window.innerWidth <= 1000) { toggleMenu(); } else { window.location.href = 'index.html'; } }
+    function handleLogoClick() { if (window.innerWidth <= 1300) { toggleMenu(); } else { window.location.href = 'index.html'; } }
     function toggleMenu() { const m = document.getElementById('mobileMenuOverlay'); m.style.display = (m.style.display === 'block') ? 'none' : 'block'; document.body.style.overflow = (m.style.display === 'block') ? 'hidden' : 'auto'; }
     const VAULT_PASSWORD = [[VAULT_PASSWORD_JSON]];
     const VAULT_ACCESS_KEY = 'the_vault_access';
@@ -774,31 +793,11 @@ def write_site():
         if (currentIndex < allPages.length-1 && currentIndex !== -1 && n) { n.href = readingRoomRoutes[allPages[currentIndex+1]] || allPages[currentIndex+1]; n.classList.remove('hidden'); }
     };
 
-    function filterVault() {
-        const input = document.getElementById("vaultSearch").value.toLowerCase();
-        const rows = document.querySelectorAll("#vaultTable tbody tr");
-        rows.forEach(row => { row.style.display = row.getAttribute("data-search").includes(input) ? "" : "none"; });
-    }
-
-    const db = [[DB_JSON]];
     const readingRoomRoutes = [[ROOM_ROUTES_JSON]];
-    function doSearch() {
-        const q = document.getElementById("searchInput").value.toLowerCase();
-        const res = document.getElementById("results");
-        res.innerHTML = ""; if(q.length < 2) return;
-        const hits = db.filter(d => (d.title + d.content).toLowerCase().includes(q));
-        if(hits.length === 0) { res.innerHTML = '<p style="color:white; text-align:center;">Inga resultat hittades.</p>'; } else {
-            hits.forEach(d => {
-                const cleanText = d.content.replace(/<[^>]*>?/gm, ' ');
-                const snippet = cleanText.length > 160 ? cleanText.substring(0, 160) + "..." : cleanText;
-                res.innerHTML += `<div style="background:rgba(255,255,255,0.95); padding:25px; margin-bottom:20px; border-radius:10px; box-shadow:0 8px 20px rgba(0,0,0,0.4);"><a href="${readingRoomRoutes[d.fname] || d.fname}" style="color:black; font-weight:bold; text-decoration:none; font-size:1.3rem; font-family:'Playfair Display', serif;">${d.title}</a><div style="color:var(--accent); font-size:0.75rem; margin-top:5px; font-weight:600; text-transform:uppercase; letter-spacing:1px;">${d.cat}</div><p style="color:#444; font-size:0.95rem; margin-top:10px; line-height:1.5;">${snippet}</p></div>`;
-            });
-        }
-    }
     </script></body></html>"""
 
     def render(body, show_btns=True):
-        t = master_template.replace("[[ASSET_VERSION]]", str(ASSET_VERSION)).replace("[[LOGO]]", LOGO_LINK).replace("[[SITENAME]]", SITE_NAME).replace("[[CSS]]", CSS_CODE).replace("[[NAV]]", nav_html).replace("[[MOBILE_NAV]]", mobile_grid_html).replace("[[SLUGS]]", json.dumps(all_content_slugs)).replace("[[FILM_DB_JSON]]", json.dumps(filmlista)).replace("[[DB_JSON]]", json.dumps(site_data)).replace("[[ROOM_ROUTES_JSON]]", json.dumps(room_routes)).replace("[[VAULT_PASSWORD_JSON]]", json.dumps(VAULT_PASSWORD))
+        t = master_template.replace("[[ASSET_VERSION]]", str(ASSET_VERSION)).replace("[[LOGO]]", LOGO_LINK).replace("[[SITENAME]]", SITE_NAME).replace("[[CSS]]", CSS_CODE).replace("[[NAV]]", nav_html).replace("[[MOBILE_NAV]]", mobile_grid_html).replace("[[SLUGS]]", json.dumps(all_content_slugs)).replace("[[FILM_DB_JSON]]", json.dumps(filmlista)).replace("[[ROOM_ROUTES_JSON]]", json.dumps(room_routes)).replace("[[VAULT_PASSWORD_JSON]]", json.dumps(VAULT_PASSWORD))
         nav_btns = '<div class="page-nav"><a id="prevBtn" class="nav-btn hidden">← föregående</a><a id="nextBtn" class="nav-btn hidden">nästa →</a></div>' if show_btns else ''
         return t.replace("[[BODY]]", body.replace("[[NAV_BTNS]]", nav_btns))
 
@@ -866,13 +865,13 @@ def write_site():
             with open(category_path, "w", encoding="utf-8") as f: f.write(render(f'<div class="reading-room"><h1>{cat.lower()}</h1>{list_html}[[NAV_BTNS]]</div>', show_btns=False))
 
     if filmlista and "the_vault.html" not in protected_files:
-        rows = "".join([f'<tr data-search="{(f["Titel"]+f["År"]+f.get("Regi","")).lower()}"><td><span class="film-title-link" onclick="openCard(\'{f["id"]}\')">{f["Titel"]}</span></td><td>{f["År"]}</td><td>{f.get("Regi","")}</td></tr>' for f in filmlista])
-        vault_body = f'<div class="reading-room"><h1>the vault</h1><input type="text" id="vaultSearch" oninput="filterVault()" placeholder="Sök i listan..."><div style="overflow-x:auto;"><table class="film-table" id="vaultTable"><thead><tr><th>Titel</th><th>År</th><th>Regi</th></tr></thead><tbody>{rows}</tbody></table></div>[[NAV_BTNS]]</div>'
+        rows = "".join([f'<tr><td><span class="film-title-link" onclick="openCard(\'{f["id"]}\')">{f["Titel"]}</span></td><td>{f["År"]}</td><td>{f.get("Regi","")}</td></tr>' for f in filmlista])
+        vault_body = f'<div class="reading-room"><h1>the vault</h1><div style="overflow-x:auto;"><table class="film-table" id="vaultTable"><thead><tr><th>Titel</th><th>År</th><th>Regi</th></tr></thead><tbody>{rows}</tbody></table></div>[[NAV_BTNS]]</div>'
         with open("the_vault.html", "w", encoding="utf-8") as f: f.write(render(vault_body, show_btns=False))
 
     if "arkiv.html" not in protected_files:
         with open("arkiv.html", "w", encoding="utf-8") as f:
-            f.write(render('<div class="reading-room" style="background:transparent;box-shadow:none;"><h2 style="color:white;text-align:center; font-family:\'Playfair Display\'; font-style:italic; font-size:3rem;">Sök i arkivet</h2><input type="text" id="searchInput" oninput="doSearch()" style="width:100%; padding:20px; border-radius:40px; border:none; font-size:1.2rem; box-shadow:0 10px 30px rgba(0,0,0,0.5);" placeholder="Sök artiklar, namn eller ämnen..."><div id="results" style="margin-top:40px;"></div>[[NAV_BTNS]]</div>', show_btns=False))
+            f.write(render('<div class="reading-room"><h1>Arkiv</h1><p>Välj en kategori i menyn för att utforska arkivet.</p></div>', show_btns=False))
     
     if "index.html" not in protected_files:
         with open("index.html", "w", encoding="utf-8") as f: f.write(render('<div style="height:60vh;"></div>[[NAV_BTNS]]', show_btns=False))
@@ -908,8 +907,8 @@ def page_meta(fname, page):
         return f"{SITE_NAME} – film, recensioner och intervjuer", HOME_DESCRIPTION
     heading, rest = page_heading(page)
     if fname == 'arkiv.html':
-        heading = 'Sök i arkivet'
-        description = f"Sök bland recensioner, artiklar och intervjuer på {SITE_NAME}."
+        heading = 'Arkiv'
+        description = f"Utforska recensioner, artiklar och intervjuer på {SITE_NAME}."
     elif fname == 'the_vault.html':
         heading = 'the vault'
         description = f"Filmlistan på {SITE_NAME}."
@@ -970,16 +969,63 @@ def apply_seo(public_pages, duplicates, directory='.'):
         f.write(f'User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}/sitemap.xml\n')
 
 def sync_page_assets(directory='.'):
-    """Uppdaterar bara versionsparametern och loggalänken, även i skyddade och äldre sidor."""
+    """Synkronisera navigering och resurser utan att skriva över sidornas innehåll."""
+    def update_navigation(match):
+        nav = match.group()
+        nav = re.sub(rb'<li(?:\s+class="nav-item")?>\s*<a href="arkiv\.html"[^>]*>s(?:\xc3\xb6|\xc3\x96)k(?:\s+i\s+arkivet)?</a>\s*</li>',
+                     b'', nav, flags=re.IGNORECASE)
+        nav = re.sub(rb'(?m)^[ \t]+$', b'', nav)
+        if b'external-links' not in nav and b'external-legacy' not in nav:
+            if b'class="nav-links"' in nav:
+                addition = EXTERNAL_DESKTOP.encode()
+            else:
+                addition = (f'<li class="external-legacy">{EXTERNAL_MOBILE}</li>').encode()
+            pos = nav.rfind(b'</ul>')
+            if pos != -1:
+                nav = nav[:pos] + addition + nav[pos:]
+        return nav
+
     for name in os.listdir(directory):
         if not name.endswith('.html'):
             continue
         path = os.path.join(directory, name)
         with open(path, 'rb') as f:
             old = f.read()
+        new = re.sub(rb'(mobile-menu\.css)(?:\?v=\d+)?', rb'\g<1>?v=%d' % ASSET_VERSION, old)
         new = re.sub(rb'(menu-accent\.css|menu-active\.js)\?v=\d+',
-                     rb'\g<1>?v=%d' % ASSET_VERSION, old)
+                     rb'\g<1>?v=%d' % ASSET_VERSION, new)
         new = new.replace(OLD_LOGO.encode(), LOGO_LINK.encode())
+        new = new.replace(b'function handleLogoClick() { if (window.innerWidth <= 1000)',
+                          b'function handleLogoClick() { if (window.innerWidth <= 1300)')
+        new = re.sub(rb'<nav class=["\']main-nav["\']>.*?</nav>', update_navigation, new,
+                     count=1, flags=re.DOTALL)
+        new = re.sub(rb'<a href="arkiv\.html" class="mobile-tile">s\xc3\xb6k arkiv</a>', b'', new)
+        overlay = re.search(rb'<div id="mobileMenuOverlay">.*?</div></div>', new, re.DOTALL)
+        if overlay and b'external-mobile' not in overlay.group():
+            end = overlay.end() - len(b'</div></div>')
+            new = new[:end] + EXTERNAL_MOBILE.encode() + new[end:]
+        elif not overlay and b'class="nav-links"' in new and b'external-standalone' not in new:
+            nav_end = re.search(rb'<nav class=["\']main-nav["\']>.*?</nav>', new, re.DOTALL)
+            if nav_end:
+                standalone = ('<div class="external-standalone">' + EXTERNAL_MOBILE + '</div>').encode()
+                new = new[:nav_end.end()] + standalone + new[nav_end.end():]
+
+        new = re.sub(rb'<input\b[^>]*\bid="(?:vaultSearch|samlingSearch)"[^>]*>', b'', new)
+        if name == 'arkiv.html':
+            new = re.sub(
+                rb'<div class="reading-room" style="background:transparent;box-shadow:none;">.*?</div></div>',
+                b'<div class="reading-room"><h1>Arkiv</h1><p>V\xc3\xa4lj en kategori i menyn f\xc3\xb6r att utforska arkivet.</p></div>',
+                new, count=1, flags=re.DOTALL,
+            )
+        if b'function doSearch()' in new:
+            new = re.sub(rb'    const db = .*?;\n', b'', new, count=1)
+            new = re.sub(rb'    function doSearch\(\) \{.*?\n    \}\n(?=    </script>)',
+                         b'', new, count=1, flags=re.DOTALL)
+        new = re.sub(rb'    function filterVault\(\) \{.*?\n    \}\n',
+                     b'', new, count=1, flags=re.DOTALL)
+        new = re.sub(rb'function filterTable\(\) \{[^{}]*\{[^{}]*\}[^{}]*\}', b'', new, count=1)
+        if name in ('samlingen.html', 'databas.html'):
+            new = re.sub(rb'(?m)^[ \t]+$', b'', new)
         if new != old:
             with open(path, 'wb') as f:
                 f.write(new)

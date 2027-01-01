@@ -56,7 +56,7 @@ class WebManifestTests(unittest.TestCase):
             if '.mobile-grid { grid-template-columns: 1fr; }' in head:
                 pages_with_menu += 1
                 with self.subTest(page=path.name):
-                    self.assertIn('<link rel="stylesheet" href="mobile-menu.css">', head)
+                    self.assertIn(f'<link rel="stylesheet" href="mobile-menu.css?v={index.ASSET_VERSION}">', head)
         self.assertGreater(pages_with_menu, 0)
 
     def test_published_pages_include_visitor_counter(self):
@@ -85,7 +85,7 @@ class WebManifestTests(unittest.TestCase):
                 self.assertIn(link, page)
             self.assertIn('<footer class="vault-footer" id="vault-visitor-counter" hidden></footer>', page)
             self.assertIn('<script defer src="visitor-counter.js?v=6"></script>', page)
-            self.assertIn('<link rel="stylesheet" href="mobile-menu.css">', page)
+            self.assertIn(f'<link rel="stylesheet" href="mobile-menu.css?v={index.ASSET_VERSION}">', page)
             self.assertIn(
                 '<a href="#" style="max-width: 110px; line-height: 1.2;">'
                 'Mondofilmer ▼</a>',
