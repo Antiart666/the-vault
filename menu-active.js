@@ -136,6 +136,20 @@ function updateHoverScroll(event) {
     hoverScroll.frame = requestAnimationFrame(hoverScrollStep);
 }
 
+const mobileCategorySelector = '#mobileMenuOverlay .mobile-tile:not([href="index.html"]):not([href="arkiv.html"]):not([href="the_vault.html"])';
+let mobileTouchPreview = null;
+
+function setMobileTouchPreview(category) {
+    document.querySelectorAll(mobileCategorySelector).forEach(item => {
+        if (item === category) {
+            item.classList.add('is-touch-active');
+            return;
+        }
+        item.classList.remove('is-touch-active');
+        item.blur?.();
+    });
+}
+
 if (document.addEventListener) {
     document.addEventListener('pointermove', updateHoverScroll);
     document.addEventListener('pointerout', event => {
@@ -145,4 +159,35 @@ if (document.addEventListener) {
     document.addEventListener('mouseover', fitDropdown);
     document.addEventListener('focusin', fitDropdown);
     document.addEventListener('click', toggleDetails);
+    document.addEventListener('touchstart', event => {
+        const category = event.target.closest?.(mobileCategorySelector);
+        if (!category) {
+            mobileTouchPreview = null;
+            return;
+        }
+        mobileTouchPreview = {
+            category,
+            wasActive: category.classList.contains('is-touch-active'),
+            moved: false,
+        };
+        setMobileTouchPreview(category);
+    }, { passive: true });
+    document.addEventListener('touchmove', event => {
+        if (!mobileTouchPreview) return;
+        const touch = event.touches[0];
+        const category = document.elementFromPoint(touch.clientX, touch.clientY)?.closest?.(mobileCategorySelector);
+        if (!category || category === mobileTouchPreview.category) return;
+        mobileTouchPreview.category = category;
+        mobileTouchPreview.wasActive = false;
+        mobileTouchPreview.moved = true;
+        setMobileTouchPreview(category);
+    }, { passive: true });
+    document.addEventListener('click', event => {
+        const category = event.target.closest?.(mobileCategorySelector);
+        if (!category || !mobileTouchPreview) return;
+        if (mobileTouchPreview.category !== category || !mobileTouchPreview.wasActive || mobileTouchPreview.moved) {
+            event.preventDefault();
+        }
+        mobileTouchPreview = null;
+    });
 }

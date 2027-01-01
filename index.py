@@ -697,6 +697,8 @@ def write_site():
     <link rel="manifest" href="manifest.json">
     <style>[[CSS]]</style>
     <link rel="stylesheet" href="mobile-menu.css">
+    <link rel="stylesheet" href="menu-accent.css?v=3">
+    <script defer src="menu-active.js?v=3"></script>
     </head><body>
     <nav class="main-nav"><div class="nav-container"><img src="logo.png" onclick="handleLogoClick()" class="vault-logo"><ul class="nav-links">[[NAV]]</ul><button class="mobile-menu-btn" onclick="toggleMenu()">MENY</button></div></nav>
     <div id="mobileMenuOverlay"><span class="close-menu" onclick="toggleMenu()" style="position:absolute; top:20px; right:30px; font-size:40px; color:white; cursor:pointer;">&times;</span><div class="mobile-grid">[[MOBILE_NAV]]</div></div>

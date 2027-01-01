@@ -19,7 +19,25 @@
 
 .main-nav .dropdown-content {
     background: #1c2128;
-    border: 1px solid #d4af37;
+    border: 0;
+    border-radius: 0 0 12px 12px;
+    scrollbar-color: #3b414a #1c2128;
+    scrollbar-width: thin;
+}
+
+.main-nav .dropdown-content::-webkit-scrollbar,
+.main-nav .dropdown-content::-webkit-scrollbar-track,
+.main-nav .dropdown-content::-webkit-scrollbar-thumb {
+    border: 0;
+    outline: 0;
+}
+
+.main-nav .dropdown-content::-webkit-scrollbar-track {
+    background: #1c2128;
+}
+
+.main-nav .dropdown-content::-webkit-scrollbar-thumb {
+    background: #3b414a;
 }
 
 .main-nav .dropdown-content a {
@@ -45,7 +63,7 @@
 #mobileMenuOverlay .mobile-tile:active,
 #mobileMenuOverlay .mobile-tile[aria-current="page"] {
     background: #2d333b;
-    border-color: #d4af37;
+    border-color: transparent;
     color: #d4af37;
 }
 
@@ -104,11 +122,22 @@
 #mobileMenuOverlay .mobile-tile:focus-visible,
 #mobileMenuOverlay .mobile-tile:active,
 #mobileMenuOverlay .mobile-tile[aria-current="page"],
+#mobileMenuOverlay .mobile-tile.is-touch-active,
 #toc a:hover,
 #toc a:focus-visible,
 #toc a:active {
     -webkit-text-stroke: 0.45px currentColor;
     transform: scale(1.04);
+}
+
+#mobileMenuOverlay .mobile-tile {
+    border-color: transparent;
+}
+
+#mobileMenuOverlay .mobile-tile.is-touch-active {
+    color: #d4af37;
+    font-weight: 700;
+    transform: scale(1.06);
 }
 
 #toc a:hover,

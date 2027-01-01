@@ -109,3 +109,84 @@ test('updates hash-specific dropdown links', () => {
     assert.equal(first.getAttribute('aria-current'), null);
     assert.equal(second.getAttribute('aria-current'), 'page');
 });
+
+test('mobile category touch previews are exclusive and require a second tap to navigate', () => {
+    const handlers = {};
+    const selector = '#mobileMenuOverlay .mobile-tile:not([href="index.html"]):not([href="arkiv.html"]):not([href="the_vault.html"])';
+    const categories = ['artiklar', 'recensioner'].map(() => {
+        const values = new Set();
+        const category = {
+            classList: {
+                add: value => values.add(value),
+                remove: value => values.delete(value),
+                contains: value => values.has(value),
+            },
+            blur() {
+                if (document.activeElement === this) document.activeElement = null;
+            },
+        };
+        category.closest = requested => requested === selector ? category : null;
+        return category;
+    });
+    const document = {
+        activeElement: categories[0],
+        querySelectorAll: requested => requested === selector ? categories : [],
+        addEventListener: (name, fn) => { handlers[name] = fn; },
+        elementFromPoint: () => categories[1],
+    };
+    const window = { location: { href: 'https://example.test/' }, addEventListener() {} };
+    vm.runInNewContext(script, { URL, window, document });
+    let mouseClickPrevented = false;
+    handlers.click({ target: categories[0], preventDefault: () => { mouseClickPrevented = true; } });
+    assert.equal(mouseClickPrevented, false);
+    const tap = category => {
+        handlers.touchstart({ target: category });
+        let prevented = false;
+        handlers.click({ target: category, preventDefault: () => { prevented = true; } });
+        return prevented;
+    };
+
+    assert.equal(tap(categories[0]), true);
+    assert.equal(categories[0].classList.contains('is-touch-active'), true);
+    assert.equal(categories[1].classList.contains('is-touch-active'), false);
+
+    assert.equal(tap(categories[1]), true);
+    assert.equal(categories[0].classList.contains('is-touch-active'), false);
+    assert.equal(categories[1].classList.contains('is-touch-active'), true);
+    assert.equal(document.activeElement, null);
+
+    assert.equal(tap(categories[1]), false);
+});
+
+test('dragging a touch preview to another mobile category prevents navigation', () => {
+    const handlers = {};
+    const selector = '#mobileMenuOverlay .mobile-tile:not([href="index.html"]):not([href="arkiv.html"]):not([href="the_vault.html"])';
+    const categories = ['artiklar', 'recensioner'].map(() => {
+        const values = new Set();
+        return {
+            classList: {
+                add: value => values.add(value),
+                remove: value => values.delete(value),
+                contains: value => values.has(value),
+            },
+        };
+    });
+    categories.forEach(category => {
+        category.closest = requested => requested === selector ? category : null;
+    });
+    const document = {
+        querySelectorAll: requested => requested === selector ? categories : [],
+        addEventListener: (name, fn) => { handlers[name] = fn; },
+        elementFromPoint: () => categories[1],
+    };
+    const window = { location: { href: 'https://example.test/' }, addEventListener() {} };
+    vm.runInNewContext(script, { URL, window, document });
+    handlers.touchstart({ target: categories[0] });
+    handlers.touchmove({ touches: [{ clientX: 10, clientY: 20 }] });
+
+    let prevented = false;
+    handlers.click({ target: categories[1], preventDefault: () => { prevented = true; } });
+    assert.equal(prevented, true);
+    assert.equal(categories[0].classList.contains('is-touch-active'), false);
+    assert.equal(categories[1].classList.contains('is-touch-active'), true);
+});
