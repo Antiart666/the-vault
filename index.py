@@ -13,7 +13,7 @@ CSV_FILE = 'Filmlista - Blad1.csv'
 PDF_INPUT = 'Pressklipp'
 VAULT_PASSWORD = '46275Thevault'
 # Räkna upp när menu-accent.css eller menu-active.js ändras (cache-busting).
-ASSET_VERSION = 12
+ASSET_VERSION = 13
 # Sajtens live-adress (utan avslutande snedstreck); används i canonical, sitemap.xml och robots.txt.
 SITE_URL = 'https://the-vault-of-antichrister.vercel.app'
 AI_CRAWLERS = (
@@ -39,8 +39,7 @@ HOME_DESCRIPTION = ('The Vault of Antichrister – filmrecensioner, artiklar, in
                     'och filmhistoria om skräck, exploitation och kultfilm.')
 OLD_LOGO = '<img src="logo.png" onclick="handleLogoClick()" class="vault-logo">'
 # Länken går till startsidan; på mobil öppnar handleLogoClick menyn i stället.
-LOGO_LINK = ('<a href="index.html" class="logo-link" aria-label="Meny och startsida" '
-             'onclick="event.preventDefault(); handleLogoClick()">'
+LOGO_LINK = ('<a href="index.html" class="logo-link" aria-label="Startsida">'
              '<img src="logo.png" class="vault-logo" alt=""></a>')
 INSTAGRAM_ICON = ('<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" '
                   'viewBox="0 0 24 24" fill="none" stroke="currentColor" '
@@ -55,14 +54,26 @@ EXTERNAL_LINKS = (
 )
 EXTERNAL_DESKTOP = ('<li class="nav-item external-links"><a href="#">Länkar ▼</a>'
                     '<div class="dropdown-content">' + EXTERNAL_LINKS + '</div></li>')
-EXTERNAL_DROPDOWN = ('<details class="external-mobile"><summary class="mobile-tile">Länkar '
-                     '<span class="dropdown-arrow">▼</span></summary><section class="external-panel">'
-                     + EXTERNAL_LINKS + '</section></details>')
 EXTERNAL_MOBILE = EXTERNAL_LINKS.replace('<a href=', '<a class="mobile-tile" href=')
-EXTERNAL_LEGACY_DIRECT = ''.join(
-    '<li class="external-legacy-direct">' + link + '</a></li>'
-    for link in EXTERNAL_MOBILE.split('</a>') if link
+MOBILE_LINKS = (
+    ('index.html', 'hem'),
+    ('cat_recensioner.html', 'recensioner'),
+    ('cat_artiklar.html', 'artiklar'),
+    ('sensationsfilmer_och_mondofilmer_en_genomgång_av.html', 'Mondofilmer'),
+    ('cat_intervjuer.html', 'intervjuer'),
+    ('filmkompendie_2001_av_christer_persson_och_anne_ha.html', 'filmhistoria'),
+    ('cat_pressklipp.html', 'pressklipp'),
+    ('information_om_the_vault.html', 'information om the vault'),
 )
+MOBILE_NAV = ''.join(
+    f'<a href="{html.escape(href, quote=True)}" class="mobile-tile">{html.escape(label)}</a>'
+    for href, label in MOBILE_LINKS
+) + EXTERNAL_MOBILE
+MOBILE_BUTTON = ('<button type="button" class="mobile-menu-btn" aria-controls="mobileMenuOverlay" '
+                 'aria-expanded="false">MENY</button>')
+MOBILE_OVERLAY = ('<div id="mobileMenuOverlay">'
+                  '<button type="button" class="close-menu" aria-label="Stäng menyn">&times;</button>'
+                  '<div class="mobile-grid">' + MOBILE_NAV + '</div></div>')
 CATEGORIES = ['Recensioner', 'Artiklar', 'Uppsats', 'Intervjuer', 'Filmhistoria', 'Information om The Vault']
 ALPHABETICAL_CATEGORIES = {'Recensioner', 'Artiklar', 'Intervjuer', 'Information om The Vault'}
 EXTRA_CATEGORY_DIRS = {
@@ -571,19 +582,12 @@ body {
 .nav-btn { color: var(--text-dark); text-decoration: none; font-weight: bold; font-size: 0.9rem; border: 1px solid var(--text-dark); padding: 8px 15px; border-radius: 4px; }
 .nav-btn.hidden { visibility: hidden; }
 
-.mobile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-.mobile-tile { background: #1c2128; border: 1px solid var(--border); padding: 30px 10px; text-align: center; color: white; text-decoration: none; border-radius: 8px; font-weight: 600; }
-.mobile-menu-btn { display: none; background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 5px; font-weight: bold; cursor: pointer; }
-#mobileMenuOverlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(13, 17, 23, 0.98); z-index: 5000; overflow-y: auto; padding: 60px 20px; }
-
 @media (max-width: 1000px) {
     .nav-links { display: none; }
-    .mobile-menu-btn { display: block; }
     .main-nav { height: 80px; }
     .nav-container { height: 80px; }
     .vault-logo { max-width: 117px; top: 15px; left: 15px; transform: rotate(-3deg); }
     .reading-room { margin: 20px auto; width: 92%; padding: 25px 15px; }
-    .mobile-grid { grid-template-columns: 1fr; }
     .archival-card { width: 95%; padding: 20px; }
     .card-item { flex-direction: column; }
     .card-label { width: 100%; margin-bottom: 2px; }
@@ -706,8 +710,6 @@ def write_site():
     
     nav_html = '<li class="nav-item"><a href="index.html">hem</a></li>'
     
-    mobile_grid_html = '<a href="index.html" class="mobile-tile">hem</a>'
-
     nav_categories = [cat for cat in CATEGORIES if cat != 'Information om The Vault']
     if pressklipp:
         nav_categories.append('Pressklipp')
@@ -725,20 +727,7 @@ def write_site():
             )
             for item in items: nav_html += f'<a href="{html.escape(item["fname"], quote=True)}">{html.escape(item["title"][:35])}</a>'
             nav_html += '</div></li>'
-            if cat == 'Information om The Vault':
-                mobile_href = items[0]['fname']
-            elif cat in READING_ROOMS:
-                mobile_href = READING_ROOMS[cat]['fname']
-            else:
-                mobile_href = f'cat_{slugify(cat)}'
-            mobile_grid_html += f'<a href="{html.escape(mobile_href, quote=True)}" class="mobile-tile">{html.escape(label)}</a>'
-
-    if filmlista:
-        nav_html += '<li class="nav-item"><a href="the_vault.html" onclick="return goToVault(event);">the vault</a></li>'
-        mobile_grid_html += '<a href="the_vault.html" onclick="return goToVault(event);" class="mobile-tile">the vault</a>'
-
     nav_html += EXTERNAL_DESKTOP
-    mobile_grid_html += EXTERNAL_MOBILE
 
     master_template = """<!DOCTYPE html><html lang="sv"><head>
     <meta charset="UTF-8">
@@ -756,8 +745,8 @@ def write_site():
     [[FOOTER_CSS]]
     <script defer src="menu-active.js?v=[[ASSET_VERSION]]"></script>
     </head><body>
-    <nav class="main-nav"><div class="nav-container">[[LOGO]]<ul class="nav-links">[[NAV]]</ul><button class="mobile-menu-btn" onclick="toggleMenu()">MENY</button></div></nav>
-    <div id="mobileMenuOverlay"><span class="close-menu" onclick="toggleMenu()" style="position:absolute; top:20px; right:30px; font-size:40px; color:white; cursor:pointer;">&times;</span><div class="mobile-grid">[[MOBILE_NAV]]</div></div>
+    <nav class="main-nav"><div class="nav-container">[[LOGO]]<ul class="nav-links">[[NAV]]</ul></div></nav>
+    [[MOBILE_BUTTON]][[MOBILE_OVERLAY]]
     
     <div id="filmCardOverlay"><div class="archival-card" onclick="event.stopPropagation()"><span class="card-close" onclick="closeCard()">&times;</span><h2 id="cardTitle"></h2><div id="cardContent" class="card-details"></div><a href="#" id="cardIMDB" target="_blank" class="imdb-btn">Visa på IMDB</a></div></div>
 
@@ -766,8 +755,6 @@ def write_site():
     <script defer src="visitor-counter.js?v=7"></script>
     
     <script>
-    function handleLogoClick() { if (window.innerWidth <= 1300) { toggleMenu(); } else { window.location.href = 'index.html'; } }
-    function toggleMenu() { const m = document.getElementById('mobileMenuOverlay'); m.style.display = (m.style.display === 'block') ? 'none' : 'block'; document.body.style.overflow = (m.style.display === 'block') ? 'hidden' : 'auto'; }
     const VAULT_PASSWORD = [[VAULT_PASSWORD_JSON]];
     const VAULT_ACCESS_KEY = 'the_vault_access';
 
@@ -822,7 +809,7 @@ def write_site():
     </script></body></html>"""
 
     def render(body, show_btns=True):
-        t = master_template.replace("[[ASSET_VERSION]]", str(ASSET_VERSION)).replace("[[LOGO]]", LOGO_LINK).replace("[[SITENAME]]", SITE_NAME).replace("[[CSS]]", CSS_CODE).replace("[[NAV]]", nav_html).replace("[[MOBILE_NAV]]", mobile_grid_html).replace("[[SLUGS]]", json.dumps(all_content_slugs)).replace("[[FILM_DB_JSON]]", json.dumps(filmlista)).replace("[[ROOM_ROUTES_JSON]]", json.dumps(room_routes)).replace("[[VAULT_PASSWORD_JSON]]", json.dumps(VAULT_PASSWORD))
+        t = master_template.replace("[[ASSET_VERSION]]", str(ASSET_VERSION)).replace("[[LOGO]]", LOGO_LINK).replace("[[SITENAME]]", SITE_NAME).replace("[[CSS]]", CSS_CODE).replace("[[NAV]]", nav_html).replace("[[MOBILE_BUTTON]]", MOBILE_BUTTON).replace("[[MOBILE_OVERLAY]]", MOBILE_OVERLAY).replace("[[SLUGS]]", json.dumps(all_content_slugs)).replace("[[FILM_DB_JSON]]", json.dumps(filmlista)).replace("[[ROOM_ROUTES_JSON]]", json.dumps(room_routes)).replace("[[VAULT_PASSWORD_JSON]]", json.dumps(VAULT_PASSWORD))
         nav_btns = '<div class="page-nav"><a id="prevBtn" class="nav-btn hidden">← föregående</a><a id="nextBtn" class="nav-btn hidden">nästa →</a></div>' if show_btns else ''
         return (t.replace("[[BODY]]", body.replace("[[NAV_BTNS]]", nav_btns))
                 .replace("[[FOOTER_CSS]]", FOOTER_CSS).replace("[[FOOTER]]", FOOTER))
@@ -1027,19 +1014,24 @@ def sync_page_assets(directory='.'):
         nav = re.sub(rb'<li(?:\s+class="nav-item")?>\s*<a href="arkiv\.html"[^>]*>s(?:\xc3\xb6|\xc3\x96)k(?:\s+i\s+arkivet)?</a>\s*</li>',
                      b'', nav, flags=re.IGNORECASE)
         nav = re.sub(rb'(?m)^[ \t]+$', b'', nav)
-        if b'external-links' not in nav and b'external-legacy' not in nav:
+        nav = re.sub(rb'<li\b[^>]*>\s*<a\b[^>]*href=["\']the_vault\.html["\'][^>]*>.*?</a>\s*</li>',
+                     b'', nav, flags=re.IGNORECASE | re.DOTALL)
+        nav = re.sub(rb'<li class="external-legacy-direct">.*?</li>', b'', nav, flags=re.DOTALL)
+        legacy_external = (b'<li class="dropdown external-links"><a href="#" class="dropbtn">L\xc3\xa4nkar \xe2\x96\xbe</a>'
+                           b'<div class="dropdown-content">' + EXTERNAL_LINKS.encode() + b'</div></li>')
+        nav = re.sub(rb'<li class="external-legacy">.*?</li>',
+                     lambda _: legacy_external, nav, flags=re.DOTALL)
+        nav = re.sub(rb'<button\b[^>]*class="mobile-menu-btn"[^>]*>.*?</button>', b'', nav, flags=re.DOTALL)
+        nav = re.sub(rb'<a href="index\.html" class="logo-link"[^>]*>.*?</a>',
+                     lambda _: LOGO_LINK.encode(), nav, flags=re.DOTALL)
+        if b'external-links' not in nav:
             if b'class="nav-links"' in nav:
                 addition = EXTERNAL_DESKTOP.encode()
             else:
-                addition = (f'<li class="external-legacy">{EXTERNAL_DROPDOWN}</li>'
-                            f'{EXTERNAL_LEGACY_DIRECT}').encode()
+                addition = legacy_external
             pos = nav.rfind(b'</ul>')
             if pos != -1:
                 nav = nav[:pos] + addition + nav[pos:]
-        if b'external-legacy' in nav and b'external-legacy-direct' not in nav:
-            pos = nav.rfind(b'</ul>')
-            if pos != -1:
-                nav = nav[:pos] + EXTERNAL_LEGACY_DIRECT.encode() + nav[pos:]
         return nav
 
     for name in os.listdir(directory):
@@ -1048,7 +1040,9 @@ def sync_page_assets(directory='.'):
         path = os.path.join(directory, name)
         with open(path, 'rb') as f:
             old = f.read()
-        if b'<nav class=' in old and b'name="viewport"' not in old and b"name='viewport'" not in old:
+        if b'</head>' not in old or b'</body>' not in old:
+            continue
+        if b'name="viewport"' not in old and b"name='viewport'" not in old:
             old_head_end = old.find(b'</head>')
             if old_head_end != -1:
                 old_with_viewport = (old[:old_head_end] +
@@ -1061,29 +1055,35 @@ def sync_page_assets(directory='.'):
         new = re.sub(rb'(mobile-menu\.css)(?:\?v=\d+)?', rb'\g<1>?v=%d' % ASSET_VERSION, old_with_viewport)
         new = re.sub(rb'(menu-accent\.css|menu-active\.js)\?v=\d+',
                      rb'\g<1>?v=%d' % ASSET_VERSION, new)
+        new = re.sub(
+            rb'(?m)^[ \t]*(?:\.mobile-grid|\.mobile-tile|\.mobile-menu-btn|#mobileMenuOverlay) '
+            rb'\{[^\n{}]*\}\r?\n', b'', new,
+        )
+        for asset in ('mobile-menu.css', 'menu-accent.css'):
+            if asset.encode() not in new:
+                new = new.replace(b'</head>', f'<link rel="stylesheet" href="{asset}?v={ASSET_VERSION}">\n</head>'.encode(), 1)
+        if b'menu-active.js' not in new:
+            new = new.replace(b'</head>', f'<script defer src="menu-active.js?v={ASSET_VERSION}"></script>\n</head>'.encode(), 1)
         new = new.replace(OLD_LOGO.encode(), LOGO_LINK.encode())
-        new = new.replace(b'function handleLogoClick() { if (window.innerWidth <= 1000)',
-                          b'function handleLogoClick() { if (window.innerWidth <= 1300)')
-        new = re.sub(rb'<nav class=["\']main-nav["\']>.*?</nav>', update_navigation, new,
+        new = re.sub(rb'    function handleLogoClick\(\) \{[^\n]*\}\n', b'', new)
+        new = re.sub(rb'    function toggleMenu\(\) \{[^\n]*\}\n', b'', new)
+        new = re.sub(rb'<div id="mobileMenuOverlay">.*?</div></div>', b'', new, flags=re.DOTALL)
+        new = re.sub(rb'<div class="external-standalone">.*?</div>', b'', new, flags=re.DOTALL)
+        new = re.sub(rb'<button\b[^>]*class="mobile-menu-btn"[^>]*>.*?</button>', b'', new, flags=re.DOTALL)
+        new = re.sub(rb'<nav class=["\']main-nav(?: fallback-nav)?["\']>.*?</nav>', update_navigation, new,
                      count=1, flags=re.DOTALL)
-        new = re.sub(rb'<a href="arkiv\.html" class="mobile-tile">s\xc3\xb6k arkiv</a>', b'', new)
-        overlay = re.search(rb'<div id="mobileMenuOverlay">.*?</div></div>', new, re.DOTALL)
-        if overlay:
-            mobile = overlay.group()
-            mobile = re.sub(rb'<details class="external-mobile">.*?</details>',
-                            lambda _: EXTERNAL_MOBILE.encode(), mobile, flags=re.DOTALL)
-            if b'the-art-vault-six.vercel.app' not in mobile:
-                end = len(mobile) - len(b'</div></div>')
-                mobile = mobile[:end] + EXTERNAL_MOBILE.encode() + mobile[end:]
-            new = new[:overlay.start()] + mobile + new[overlay.end():]
-        elif b'external-standalone' in new:
-            new = re.sub(rb'(<div class="external-standalone">)<details class="external-mobile">.*?</details>',
-                         lambda m: m.group(1) + EXTERNAL_MOBILE.encode(), new, flags=re.DOTALL)
-        elif b'class="nav-links"' in new:
-            nav_end = re.search(rb'<nav class=["\']main-nav["\']>.*?</nav>', new, re.DOTALL)
-            if nav_end:
-                standalone = ('<div class="external-standalone">' + EXTERNAL_MOBILE + '</div>').encode()
-                new = new[:nav_end.end()] + standalone + new[nav_end.end():]
+        nav_end = re.search(rb'<nav class=["\']main-nav(?: fallback-nav)?["\']>.*?</nav>', new, re.DOTALL)
+        if not nav_end:
+            desktop = ''.join(f'<li><a href="{html.escape(href, quote=True)}">{html.escape(label)}</a></li>'
+                              for href, label in MOBILE_LINKS)
+            fallback = ('<nav class="main-nav fallback-nav"><ul>' + desktop + EXTERNAL_DESKTOP + '</ul></nav>').encode()
+            body = re.search(rb'<body\b[^>]*>', new, re.IGNORECASE)
+            if not body:
+                raise ValueError(f'Missing body in {name}')
+            new = new[:body.end()] + fallback + new[body.end():]
+            nav_end = re.search(rb'<nav class="main-nav fallback-nav">.*?</nav>', new, re.DOTALL)
+        new = new[:nav_end.end()] + MOBILE_BUTTON.encode() + MOBILE_OVERLAY.encode() + new[nav_end.end():]
+        new = new.replace(MOBILE_OVERLAY.encode() + b'\n    \n', MOBILE_OVERLAY.encode() + b'\n\n')
 
         new = re.sub(rb'<input\b[^>]*\bid="(?:vaultSearch|samlingSearch)"[^>]*>', b'', new)
         if name == 'arkiv.html':

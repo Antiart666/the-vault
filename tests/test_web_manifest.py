@@ -55,7 +55,7 @@ class WebManifestTests(unittest.TestCase):
         for path in ROOT.glob('*.html'):
             with path.open(encoding='utf-8') as page:
                 head = page.read(12000).split('</head>', 1)[0]
-            if '.mobile-grid { grid-template-columns: 1fr; }' in head:
+            if 'google-site-verification:' not in head:
                 pages_with_menu += 1
                 with self.subTest(page=path.name):
                     self.assertIn(f'<link rel="stylesheet" href="mobile-menu.css?v={index.ASSET_VERSION}">', head)

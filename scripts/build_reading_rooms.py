@@ -124,7 +124,7 @@ def build_room(category, source, output):
     site_page = (ROOT / 'index.html').read_text(encoding='utf-8')
     for pattern in (
         r'<nav class="main-nav">.*?</nav>',
-        r'<div id="mobileMenuOverlay">.*?</div></div>',
+        r'<button type="button" class="mobile-menu-btn".*?</button><div id="mobileMenuOverlay">.*?</div></div>',
     ):
         match = re.search(pattern, site_page, flags=re.DOTALL)
         if match is None:

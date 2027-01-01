@@ -132,11 +132,28 @@ test('mobile links are not intercepted and touch scrolling has no custom handler
 test('menu links navigate immediately and the overlay closes on back', () => {
     const handlers = {};
     const windowHandlers = {};
-    const overlay = { style: { display: 'block' } };
+    const classes = new Set();
+    const buttonHandlers = {};
+    const closeHandlers = {};
+    const attributes = {};
+    const close = { addEventListener: (name, fn) => { closeHandlers[name] = fn; }, focus() {} };
+    const button = {
+        addEventListener: (name, fn) => { buttonHandlers[name] = fn; },
+        setAttribute: (name, value) => { attributes[name] = value; }, focus() {},
+    };
+    const overlay = {
+        querySelector: () => close,
+        classList: {
+            contains: name => classes.has(name),
+            add: name => classes.add(name),
+            remove: name => classes.delete(name),
+        },
+    };
     const document = {
         querySelectorAll: () => [],
+        querySelector: () => button,
         getElementById: () => overlay,
-        body: { style: { overflow: 'hidden' } },
+        body: { style: { overflow: '' } },
         addEventListener: (name, fn) => { (handlers[name] ||= []).push(fn); },
     };
     const window = {
@@ -151,8 +168,19 @@ test('menu links navigate immediately and the overlay closes on back', () => {
     };
     handlers.click.forEach(fn => fn(event));
     assert.equal(event.defaultPrevented, undefined);
+    buttonHandlers.click();
+    assert.equal(classes.has('is-open'), true);
+    assert.equal(attributes['aria-expanded'], 'true');
+    assert.equal(document.body.style.overflow, 'hidden');
+    closeHandlers.click();
+    assert.equal(classes.has('is-open'), false);
+    assert.equal(attributes['aria-expanded'], 'false');
+    buttonHandlers.click();
+    handlers.keydown[0]({ key: 'Escape' });
+    assert.equal(classes.has('is-open'), false);
+    buttonHandlers.click();
     windowHandlers.pageshow({ persisted: true });
-    assert.equal(overlay.style.display, 'none');
+    assert.equal(classes.has('is-open'), false);
     assert.equal(document.body.style.overflow, '');
 });
 

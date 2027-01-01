@@ -35,12 +35,39 @@ function updateCurrentMenuLinks() {
 updateCurrentMenuLinks();
 window.addEventListener('hashchange', updateCurrentMenuLinks);
 
+const mobileMenu = document.getElementById?.('mobileMenuOverlay');
+const mobileButton = document.querySelector?.('.mobile-menu-btn');
+const closeButton = mobileMenu?.querySelector?.('.close-menu');
+let previousOverflow = '';
+
+function closeMobileMenu(restoreFocus = false) {
+    if (!mobileMenu?.classList.contains('is-open')) return;
+    mobileMenu.classList.remove('is-open');
+    mobileButton.setAttribute('aria-expanded', 'false');
+    document.body.style.overflow = previousOverflow;
+    if (restoreFocus) mobileButton.focus();
+}
+
+if (mobileButton && closeButton) {
+    mobileButton.addEventListener('click', () => {
+        previousOverflow = document.body.style.overflow;
+        mobileMenu.classList.add('is-open');
+        mobileButton.setAttribute('aria-expanded', 'true');
+        document.body.style.overflow = 'hidden';
+        closeButton.focus();
+    });
+    closeButton.addEventListener('click', () => closeMobileMenu(true));
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeMobileMenu(true);
+    });
+    window.addEventListener('resize', () => {
+        if (window.innerWidth > 1300) closeMobileMenu();
+    });
+}
+
 // Bakåtknappen kan återställa sidan med menyn öppen och scrollen låst (bfcache).
 window.addEventListener('pageshow', event => {
-    const overlay = document.getElementById('mobileMenuOverlay');
-    if (!event.persisted || !overlay) return;
-    overlay.style.display = 'none';
-    document.body.style.overflow = '';
+    if (event.persisted) closeMobileMenu();
 });
 
 // Toppmenyn sitter fast, så sidscroll flyttar den inte. Begränsa höjden i stället.

@@ -55,24 +55,30 @@ class NavigationTests(unittest.TestCase):
         self.assertIn('max-width: 117px', index.CSS_CODE)
 
     def test_sync_preserves_content_and_is_repeatable_for_old_menus(self):
+        dropdown = ('<details class="external-mobile"><summary>Länkar</summary>'
+                    '<section class="external-panel">' + index.EXTERNAL_LINKS + '</section></details>')
         pages = {
             'modern.html': ('<nav class="main-nav"><ul class="nav-links">'
                             '<li class="nav-item"><a href="arkiv.html">sök</a></li>'
+                            '<li class="nav-item"><a href="the_vault.html">the vault</a></li>'
                             '</ul></nav><p>Artikel</p>'),
             'legacy.html': ("<nav class='main-nav'><ul>"
                             '<li><a href="arkiv.html">SÖK I ARKIVET</a></li>'
+                            '<li class="external-legacy">' + dropdown + '</li>'
+                            '<li class="external-legacy-direct"><a href="x">x</a></li>'
                             '</ul></nav><p>Artikel</p>'),
             'overlay.html': ('<nav class="main-nav"><ul class="nav-links"></ul></nav>'
                              '<div id="mobileMenuOverlay"><div class="mobile-grid">'
                              '<a href="index.html" class="mobile-tile">hem</a>'
-                             + index.EXTERNAL_DROPDOWN + '</div></div><p>Artikel</p>'),
+                             + dropdown + '</div></div><p>Artikel</p>'),
             'standalone.html': ('<nav class="main-nav"><ul class="nav-links"></ul></nav>'
-                                '<div class="external-standalone">' + index.EXTERNAL_DROPDOWN
+                                '<div class="external-standalone">' + dropdown
                                 + '</div><p>Artikel</p>'),
+            'no-nav.html': '<p>Artikel</p>',
         }
         with tempfile.TemporaryDirectory() as tmp:
             for name, contents in pages.items():
-                (Path(tmp) / name).write_text(contents, encoding='utf-8')
+                (Path(tmp) / name).write_text('<html><head></head><body>' + contents + '</body></html>', encoding='utf-8')
             index.sync_page_assets(tmp)
             first = {name: (Path(tmp) / name).read_text(encoding='utf-8') for name in pages}
             index.sync_page_assets(tmp)
@@ -81,36 +87,35 @@ class NavigationTests(unittest.TestCase):
                     self.assertEqual((Path(tmp) / name).read_text(encoding='utf-8'), contents)
                     self.assertIn('<p>Artikel</p>', contents)
                     self.assertNotIn('href="arkiv.html"', contents)
+                    self.assertNotIn('href="the_vault.html"', contents)
                     self.assertIn(index.INSTAGRAM_ICON, contents)
-            self.assertIn('external-standalone', first['modern.html'])
-            self.assertIn('external-legacy', first['legacy.html'])
-            self.assertIn(index.EXTERNAL_MOBILE, first['modern.html'])
-            self.assertIn(index.EXTERNAL_LEGACY_DIRECT, first['legacy.html'])
-            for name in ('overlay.html', 'standalone.html'):
-                self.assertIn(index.EXTERNAL_MOBILE, first[name])
-                self.assertNotIn('<details', first[name])
+                    self.assertEqual(contents.count(index.MOBILE_OVERLAY), 1)
+                    self.assertEqual(contents.count(index.MOBILE_BUTTON), 1)
+                    self.assertNotIn('external-standalone', contents)
+                    self.assertNotIn('external-legacy', contents)
 
     def test_published_mobile_menus_have_direct_external_links(self):
-        counts = {'overlay': 0, 'standalone': 0, 'legacy': 0}
+        pages = 0
+        for href, _ in index.MOBILE_LINKS:
+            self.assertTrue((ROOT / href).is_file(), href)
         for path in ROOT.glob('*.html'):
             page = path.read_text(encoding='utf-8')
-            overlay = re.search(r'<div id="mobileMenuOverlay">.*?</div></div>', page, re.DOTALL)
-            standalone = re.search(r'<div class="external-standalone">.*?</div>', page, re.DOTALL)
-            if overlay or standalone:
-                kind = 'overlay' if overlay else 'standalone'
-                menu = (overlay or standalone).group()
-                with self.subTest(page=path.name):
-                    self.assertIn(index.EXTERNAL_MOBILE, menu)
-                    self.assertNotIn('<details', menu)
-            elif 'external-legacy' in page:
-                kind = 'legacy'
-                with self.subTest(page=path.name):
-                    self.assertIn(index.EXTERNAL_LEGACY_DIRECT, page)
-                    self.assertIn('name="viewport"', page)
-            else:
+            if page.strip() == f'google-site-verification: {path.name}':
                 continue
-            counts[kind] += 1
-        self.assertTrue(all(counts.values()), counts)
+            pages += 1
+            with self.subTest(page=path.name):
+                self.assertEqual(page.count(index.MOBILE_OVERLAY), 1)
+                self.assertEqual(page.count(index.MOBILE_BUTTON), 1)
+                self.assertNotIn('external-standalone', page)
+                self.assertNotIn('external-legacy', page)
+                nav = re.search(r'<nav class=["\']main-nav.*?</nav>', page, re.DOTALL).group()
+                self.assertNotIn('href="the_vault.html"', nav)
+                parser = LinkParser()
+                parser.feed(index.MOBILE_OVERLAY)
+                hrefs = [link['href'] for link in parser.links]
+                self.assertEqual(len(hrefs), len(set(hrefs)))
+                self.assertNotIn('the_vault.html', hrefs)
+        self.assertGreater(pages, 600)
 
     def test_search_fields_are_removed(self):
         for name in ('arkiv.html', 'the_vault.html', 'samlingen.html', 'databas.html'):
