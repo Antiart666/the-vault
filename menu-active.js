@@ -86,57 +86,62 @@ function toggleDetails(event) {
     ], { duration: 300, easing: 'ease' }).onfinish = finish;
 }
 
-// Hover-scroll: markören nära menyns över- eller nederkant rullar listan.
-function addHoverScroll(menu) {
-    const speed = 120; // px per sekund
-    let direction = 0;
-    let frame = 0;
-    let position = 0;
-    let last = 0;
+// Hover-scroll: musen nära menyns över- eller nederkant rullar listan.
+// Gäller även vid reducerad rörelse, eftersom användaren själv styr den med musen.
+const hoverScrollMenus = '.main-nav .dropdown-content, #mobileMenuOverlay, .reading-room #toc';
+let hoverScroll = null;
 
-    const stop = () => {
-        cancelAnimationFrame(frame);
-        frame = 0;
-        direction = 0;
-    };
-    const step = time => {
-        const max = menu.scrollHeight - menu.clientHeight;
-        // Egen position eftersom scrollTop kan avrundas; följ med om användaren rullar själv.
-        if (Math.abs(menu.scrollTop - position) > 2) position = menu.scrollTop;
-        position += direction * speed * Math.min(time - last, 50) / 1000;
-        position = Math.max(0, Math.min(position, max));
-        last = time;
-        menu.scrollTop = position;
-        if (direction < 0 ? position > 0 : position < max) {
-            frame = requestAnimationFrame(step);
-        } else {
-            frame = 0;
-        }
-    };
-
-    menu.addEventListener('mousemove', event => {
-        const rect = menu.getBoundingClientRect();
-        const header = menu.matches('#toc') ? document.querySelector('.main-nav')?.getBoundingClientRect().bottom || 0 : 0;
-        const top = Math.max(rect.top, header);
-        const at = (event.clientY - top) / (Math.min(rect.bottom, window.innerHeight) - top);
-        const next = at > 0.72 ? 1 : at < 0.22 ? -1 : 0;
-        if (!next || menu.scrollHeight <= menu.clientHeight || reducedMotion()) return stop();
-        direction = next;
-        if (frame) return;
-        position = menu.scrollTop;
-        last = performance.now();
-        frame = requestAnimationFrame(step);
-    });
-    menu.addEventListener('mouseleave', stop);
-    menu.addEventListener('mousedown', stop); // länken ska ligga stilla under klicket
+function stopHoverScroll() {
+    if (hoverScroll) cancelAnimationFrame(hoverScroll.frame);
+    hoverScroll = null;
 }
 
-if (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
-    document.querySelectorAll('.main-nav .dropdown-content, #mobileMenuOverlay, .reading-room #toc')
-        .forEach(addHoverScroll);
+function hoverScrollStep(time) {
+    const { menu, speed, last } = hoverScroll;
+    // Hela pixlar, med resten sparad, så att inget försvinner i avrundning på snabba skärmar.
+    const distance = hoverScroll.rest + speed * Math.min(Math.max(time - last, 0), 50) * 60 / 1000;
+    const pixels = Math.trunc(distance);
+    hoverScroll.rest = distance - pixels;
+    hoverScroll.last = time;
+    if (pixels) menu.scrollBy({ top: pixels, behavior: 'instant' });
+
+    const atEnd = speed > 0
+        ? menu.scrollTop >= menu.scrollHeight - menu.clientHeight - 1
+        : menu.scrollTop <= 0;
+    if (atEnd) return stopHoverScroll();
+    hoverScroll.frame = requestAnimationFrame(hoverScrollStep);
+}
+
+function updateHoverScroll(event) {
+    // Touch och penna ska scrolla som vanligt.
+    if (event.pointerType !== 'mouse') return;
+    const menu = event.target.closest?.(hoverScrollMenus);
+    if (!menu || menu.scrollHeight <= menu.clientHeight) return stopHoverScroll();
+
+    const rect = menu.getBoundingClientRect();
+    const header = menu.matches('#toc') ? document.querySelector('.main-nav')?.getBoundingClientRect().bottom || 0 : 0;
+    const top = Math.max(rect.top, header);
+    const at = (event.clientY - top) / (Math.min(rect.bottom, window.innerHeight) - top);
+    // Djup in i zonen: 0 vid zonens gräns, 1 vid kanten.
+    const depth = at > 0.7 ? (at - 0.7) / 0.3 : at < 0.25 ? (0.25 - at) / 0.25 : -1;
+    if (depth < 0) return stopHoverScroll();
+    const speed = (at > 0.5 ? 1 : -1) * (3 + 3 * Math.min(depth, 1)); // px per bildruta vid 60 Hz
+
+    if (hoverScroll?.menu === menu) {
+        hoverScroll.speed = speed;
+        return;
+    }
+    stopHoverScroll();
+    hoverScroll = { menu, speed, rest: 0, last: performance.now() };
+    hoverScroll.frame = requestAnimationFrame(hoverScrollStep);
 }
 
 if (document.addEventListener) {
+    document.addEventListener('pointermove', updateHoverScroll);
+    document.addEventListener('pointerout', event => {
+        if (!hoverScroll?.menu.contains(event.relatedTarget)) stopHoverScroll();
+    });
+    document.addEventListener('pointerdown', stopHoverScroll); // länken ska ligga stilla under klicket
     document.addEventListener('mouseover', fitDropdown);
     document.addEventListener('focusin', fitDropdown);
     document.addEventListener('click', toggleDetails);

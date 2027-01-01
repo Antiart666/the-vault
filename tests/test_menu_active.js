@@ -63,6 +63,38 @@ test('marks the desktop category corresponding to the current mobile link', () =
     assert.equal(category.parentElement.classList.contains('is-current'), true);
 });
 
+test('hover-scrolls for a mouse near the edge but not for touch', () => {
+    const handlers = {};
+    const frames = [];
+    const menu = {
+        scrollHeight: 500, clientHeight: 100, scrollTop: 0,
+        matches: () => false,
+        contains: () => false,
+        getBoundingClientRect: () => ({ top: 0, bottom: 100 }),
+        scrollBy({ top }) { this.scrollTop += top; },
+    };
+    const window = { innerHeight: 600, location: { href: 'https://example.test/' }, addEventListener() {} };
+    const document = {
+        querySelectorAll: () => [],
+        addEventListener: (name, fn) => { handlers[name] = fn; },
+    };
+    vm.runInNewContext(script, {
+        URL, window, document,
+        performance: { now: () => 0 },
+        requestAnimationFrame: fn => frames.push(fn),
+        cancelAnimationFrame: () => { frames.length = 0; },
+    });
+    const move = pointerType => handlers.pointermove({ pointerType, clientY: 99, target: { closest: () => menu } });
+
+    move('touch');
+    assert.equal(frames.length, 0);
+    move('mouse');
+    frames.shift()(1000 / 60);
+    assert.ok(menu.scrollTop >= 5);
+    handlers.pointerout({ relatedTarget: null });
+    assert.equal(frames.length, 0);
+});
+
 test('updates hash-specific dropdown links', () => {
     const m = menu('https://example.test/category.html#first');
     const category = m.link('#', 'recensioner ▼', { nav: true });
