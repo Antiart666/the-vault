@@ -21,6 +21,17 @@ class LinkParser(HTMLParser):
 
 
 class NavigationTests(unittest.TestCase):
+    def test_published_menus_load_current_accent_styles(self):
+        pages_with_menu = 0
+        for path in ROOT.glob('*.html'):
+            page = path.read_text(encoding='utf-8')
+            if not re.search(r'<nav class=["\']main-nav["\']', page):
+                continue
+            pages_with_menu += 1
+            with self.subTest(page=path.name):
+                self.assertIn(f'href="menu-accent.css?v={index.ASSET_VERSION}"', page)
+        self.assertGreater(pages_with_menu, 0)
+
     def test_external_links_in_both_homepage_menus(self):
         page = (ROOT / 'index.html').read_text(encoding='utf-8')
         nav = re.search(r'<nav class="main-nav">.*?</nav>', page, re.DOTALL).group()

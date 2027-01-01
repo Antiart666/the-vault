@@ -377,11 +377,47 @@
     }
 }
 
+/* Rubrikerna för kategorier och rullgardiner syns även när de är stängda. */
+.main-nav li:has(> .dropdown-content) > a,
+details.external-mobile > summary,
+#mobileMenuOverlay details.external-mobile > summary,
+#mobileMenuOverlay .mobile-grid > a.mobile-tile:not([href="index.html"]):not([href="the_vault.html"]) {
+    color: #d4af37 !important;
+    transition: color 0.2s ease, text-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.main-nav li:has(> .dropdown-content):is(:hover, :focus-within, .is-current) > a,
+.main-nav li:has(> .dropdown-content) > a.is-tapped,
+details.external-mobile:is([open], :focus-within, :active) > summary,
+#mobileMenuOverlay details.external-mobile:is([open], :focus-within, :active) > summary,
+#mobileMenuOverlay .mobile-grid > a.mobile-tile:not([href="index.html"]):not([href="the_vault.html"]):is(:focus-visible, :active, .is-tapped, [aria-current="page"]) {
+    color: #f0cf5e !important;
+    text-shadow: 0 0 10px rgba(212, 175, 55, 0.7);
+    transform: translateY(-2px) scale(1.03);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    details.external-mobile > summary:hover,
+    #mobileMenuOverlay details.external-mobile > summary:hover,
+    #mobileMenuOverlay .mobile-grid > a.mobile-tile:not([href="index.html"]):not([href="the_vault.html"]):hover {
+        color: #f0cf5e !important;
+        text-shadow: 0 0 10px rgba(212, 175, 55, 0.7);
+        transform: translateY(-2px) scale(1.03);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .main-nav a,
     .main-nav .nav-links > li > .dropdown-content,
     #mobileMenuOverlay .mobile-tile,
-    #toc a {
+    #toc a,
+    details.external-mobile > summary {
         transition: none !important;
+    }
+
+    .main-nav li:has(> .dropdown-content) > a,
+    details.external-mobile > summary,
+    #mobileMenuOverlay .mobile-tile {
+        transform: none !important;
     }
 }
