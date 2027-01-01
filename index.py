@@ -3,6 +3,7 @@ import re
 import json
 import csv
 import html
+from urllib.parse import quote
 from docx import Document
 
 # --- 1. KONFIGURATION ---
@@ -13,6 +14,10 @@ PDF_INPUT = 'Pressklipp'
 VAULT_PASSWORD = '46275Thevault'
 # Räkna upp när menu-accent.css eller menu-active.js ändras (cache-busting).
 ASSET_VERSION = 9
+# Sajtens live-adress (utan avslutande snedstreck); används i canonical, sitemap.xml och robots.txt.
+SITE_URL = 'https://the-vault-of-antichrister.vercel.app'
+HOME_DESCRIPTION = ('The Vault of Antichrister – filmrecensioner, artiklar, intervjuer, uppsatser '
+                    'och filmhistoria om skräck, exploitation och kultfilm.')
 OLD_LOGO = '<img src="logo.png" onclick="handleLogoClick()" class="vault-logo">'
 # Länken går till startsidan; på mobil öppnar handleLogoClick menyn i stället.
 LOGO_LINK = ('<a href="index.html" class="logo-link" aria-label="Meny och startsida" '
@@ -872,6 +877,98 @@ def write_site():
     if "index.html" not in protected_files:
         with open("index.html", "w", encoding="utf-8") as f: f.write(render('<div style="height:60vh;"></div>[[NAV_BTNS]]', show_btns=False))
 
+    # Publika sidor för sitemap.xml samt dubbletter som ska peka på en läsversion.
+    public_pages = (
+        ['index.html', 'arkiv.html']
+        + [f"cat_{slugify(cat)}" for cat in CATEGORIES if any(d['cat'] == cat for d in site_data)]
+        + (['cat_pressklipp.html'] if pressklipp else [])
+        + [room['fname'] for room in READING_ROOMS.values()]
+        + [d['fname'] for d in site_data if d['cat'] not in READING_ROOMS]
+        + [p['fname'] for p in pressklipp]
+    )
+    duplicates = {fname: target.split('#')[0] for fname, target in room_routes.items()}
+    return list(dict.fromkeys(public_pages)), duplicates
+
+def page_url(fname):
+    return f"{SITE_URL}/" if fname == 'index.html' else f"{SITE_URL}/{quote(fname)}"
+
+def html_text(fragment):
+    fragment = re.sub(r'<(script|style|nav)\b.*?</\1>', ' ', fragment, flags=re.DOTALL | re.IGNORECASE)
+    return ' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', fragment)).split())
+
+def page_heading(page):
+    body = re.sub(r'<script\b.*?</script>', '', page.partition('</head>')[2], flags=re.DOTALL)
+    match = re.search(r'<h1[^>]*>(.*?)</h1>', body, re.DOTALL)
+    if not match:
+        return '', body
+    return html_text(match.group(1)), body[match.end():]
+
+def page_meta(fname, page):
+    if fname == 'index.html':
+        return f"{SITE_NAME} – film, recensioner och intervjuer", HOME_DESCRIPTION
+    heading, rest = page_heading(page)
+    if fname == 'arkiv.html':
+        heading = 'Sök i arkivet'
+        description = f"Sök bland recensioner, artiklar och intervjuer på {SITE_NAME}."
+    elif fname == 'the_vault.html':
+        heading = 'the vault'
+        description = f"Filmlistan på {SITE_NAME}."
+    elif fname.startswith('cat_'):
+        heading = heading[:1].upper() + heading[1:]
+        description = f"{heading} på {SITE_NAME}: {html_text(rest.split('<footer')[0])}"
+    else:
+        paragraphs = (html_text(p) for p in re.findall(r'<p\b[^>]*>(.*?)</p>', rest, re.DOTALL))
+        description = next((p for p in paragraphs if len(p) >= 60),
+                           f"{heading} – läs på {SITE_NAME}.")
+    if len(description) > 160:
+        description = description[:157].rsplit(' ', 1)[0].rstrip(' ,.;:–-') + '…'
+    return f"{heading} – {SITE_NAME}" if heading else SITE_NAME, description
+
+def set_head_meta(page, title, description, canonical):
+    head, separator, body = page.partition('</head>')
+    head = re.sub(r'\s*<meta name="description"[^>]*>|\s*<link rel="canonical"[^>]*>', '', head)
+    tags = (f'<title>{html.escape(title)}</title>\n'
+            f'    <meta name="description" content="{html.escape(description)}">\n'
+            f'    <link rel="canonical" href="{html.escape(canonical)}">')
+    head, found = re.subn(r'<title>.*?</title>', lambda _: tags, head, count=1, flags=re.DOTALL)
+    if not found:
+        head += f'    {tags}\n    '
+    return head + separator + body
+
+def apply_seo(public_pages, duplicates, directory='.'):
+    """Sätter title, description och canonical i alla sidor samt skriver robots.txt och sitemap.xml."""
+    pages = {}
+    for name in sorted(os.listdir(directory)):
+        if name.endswith('.html'):
+            with open(os.path.join(directory, name), encoding='utf-8', errors='surrogateescape', newline='') as f:
+                pages[name] = f.read()
+
+    # Äldre varianter av en publik sida (samma rubrik) får canonical till den publika.
+    def heading_key(page):
+        return normalize_title(page_heading(page)[0]).lower()
+
+    by_heading = {}
+    for name in public_pages:
+        if name in pages and heading_key(pages[name]):
+            by_heading.setdefault(heading_key(pages[name]), name)
+
+    for name, page in pages.items():
+        target = duplicates.get(name) or (name if name in public_pages
+                                          else by_heading.get(heading_key(page), name))
+        new = set_head_meta(page, *page_meta(name, page), page_url(target))
+        if new != page:
+            with open(os.path.join(directory, name), 'w', encoding='utf-8', errors='surrogateescape', newline='') as f:
+                f.write(new)
+
+    urls = ''.join(f'  <url><loc>{html.escape(page_url(name))}</loc></url>\n'
+                   for name in public_pages if name in pages)
+    with open(os.path.join(directory, 'sitemap.xml'), 'w', encoding='utf-8') as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                f'{urls}</urlset>\n')
+    with open(os.path.join(directory, 'robots.txt'), 'w', encoding='utf-8') as f:
+        f.write(f'User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}/sitemap.xml\n')
+
 def sync_page_assets(directory='.'):
     """Uppdaterar bara versionsparametern och loggalänken, även i skyddade och äldre sidor."""
     for name in os.listdir(directory):
@@ -888,6 +985,7 @@ def sync_page_assets(directory='.'):
                 f.write(new)
 
 if __name__ == "__main__":
-    write_site()
+    public_pages, duplicates = write_site()
     sync_page_assets()
+    apply_seo(public_pages, duplicates)
     print("✅ Uppdatering klar! Sidan är redo för Vercel.")

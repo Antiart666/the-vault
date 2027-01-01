@@ -1,1 +1,4 @@
-User-agent: *\nDisallow: /
+User-agent: *
+Allow: /
+
+Sitemap: https://the-vault-of-antichrister.vercel.app/sitemap.xml
