@@ -110,111 +110,51 @@ test('updates hash-specific dropdown links', () => {
     assert.equal(second.getAttribute('aria-current'), 'page');
 });
 
-function touchMenu() {
+test('mobile links are not intercepted and touch scrolling has no custom handlers', () => {
     const handlers = {};
-    const touchHandlers = {};
-    const selector = '#mobileMenuOverlay .mobile-tile:not([href="index.html"]):not([href="arkiv.html"]):not([href="the_vault.html"])';
-    const categories = ['artiklar', 'recensioner'].map(() => {
-        const values = new Set();
-        const category = {
-            classList: {
-                add: value => values.add(value),
-                remove: value => values.delete(value),
-                contains: value => values.has(value),
-            },
-            blur() {
-                if (document.activeElement === this) document.activeElement = null;
-            },
-        };
-        category.closest = requested => requested === selector ? category : null;
-        return category;
-    });
-    let hit = null;
-    let cleanup;
-    const grid = { addEventListener: (name, fn) => { touchHandlers[name] = fn; } };
+    const gridHandlers = {};
     const document = {
-        activeElement: categories[0],
-        querySelector: requested => requested === '#mobileMenuOverlay .mobile-grid' ? grid : null,
-        querySelectorAll: requested => requested === selector ? categories : [],
-        addEventListener: (name, fn) => { handlers[name] = fn; },
-        elementFromPoint: (x, y) => {
-            assert.equal(x, 10);
-            assert.equal(y, 20);
-            return hit;
-        },
+        querySelectorAll: () => [],
+        querySelector: () => ({ addEventListener: name => { gridHandlers[name] = true; } }),
+        addEventListener: (name, fn) => { (handlers[name] ||= []).push(fn); },
     };
     const window = { location: { href: 'https://example.test/' }, addEventListener() {} };
-    vm.runInNewContext(script, {
-        URL, window, document,
-        setTimeout: fn => { cleanup = fn; return 1; },
-        clearTimeout: () => { cleanup = null; },
+    vm.runInNewContext(script, { URL, window, document });
+    let prevented = false;
+    for (const click of handlers.click) {
+        click({ target: { closest: () => null }, preventDefault: () => { prevented = true; } });
+    }
+    assert.equal(prevented, false);
+    assert.deepEqual(gridHandlers, {});
+    assert.equal(Object.keys(handlers).some(name => name.startsWith('touch')), false);
+});
+
+test('a summary opens and closes on successive clicks', () => {
+    const handlers = {};
+    const panel = { style: {}, getBoundingClientRect: () => ({ height: 100 }) };
+    const details = {
+        open: false, dataset: {},
+        getBoundingClientRect: () => ({ top: 100, bottom: 200 }),
+    };
+    const summary = { parentElement: details, nextElementSibling: panel };
+    const document = {
+        querySelectorAll: () => [],
+        querySelector: () => null,
+        addEventListener: (name, fn) => { handlers[name] = fn; },
+    };
+    const window = {
+        location: { href: 'https://example.test/' }, innerHeight: 600,
+        addEventListener() {}, matchMedia: () => ({ matches: true }),
+    };
+    vm.runInNewContext(script, { URL, window, document });
+    let prevented = 0;
+    const click = () => handlers.click({
+        target: { closest: selector => selector === 'details > summary' ? summary : null },
+        preventDefault: () => { prevented++; },
     });
-    const touch = (type, target) => {
-        hit = target;
-        touchHandlers[type]({ target: categories[0], touches: [{ clientX: 10, clientY: 20 }] });
-    };
-    const click = category => {
-        let prevented = false;
-        handlers.click({ target: category, preventDefault: () => { prevented = true; } });
-        return prevented;
-    };
-    return { categories, document, handlers, touchHandlers, touch, click, cleanup: () => cleanup?.() };
-}
-
-test('mobile category touch previews are exclusive and require a second tap to navigate', () => {
-    const { categories, document, handlers, touch, click } = touchMenu();
-    let mouseClickPrevented = false;
-    handlers.click({ target: categories[0], preventDefault: () => { mouseClickPrevented = true; } });
-    assert.equal(mouseClickPrevented, false);
-    const tap = category => {
-        touch('touchstart', category);
-        return click(category);
-    };
-
-    assert.equal(tap(categories[0]), true);
-    assert.equal(categories[0].classList.contains('is-touch-active'), true);
-    assert.equal(categories[1].classList.contains('is-touch-active'), false);
-
-    assert.equal(tap(categories[1]), true);
-    assert.equal(categories[0].classList.contains('is-touch-active'), false);
-    assert.equal(categories[1].classList.contains('is-touch-active'), true);
-    assert.equal(document.activeElement, null);
-
-    assert.equal(tap(categories[1]), false);
-});
-
-test('dragging a touch preview to another mobile category prevents navigation', () => {
-    const { categories, touch, click } = touchMenu();
-    touch('touchstart', categories[0]);
-    touch('touchmove', categories[1]);
-    assert.equal(click(categories[1]), true);
-    assert.equal(categories[0].classList.contains('is-touch-active'), false);
-    assert.equal(categories[1].classList.contains('is-touch-active'), true);
-});
-
-test('leaving the categories clears the preview and returning does not navigate', () => {
-    const { categories, document, touch, click } = touchMenu();
-    touch('touchstart', categories[0]);
-    click(categories[0]);
-    document.activeElement = categories[0];
-    touch('touchstart', categories[0]);
-    touch('touchmove', null);
-    assert.equal(categories[0].classList.contains('is-touch-active'), false);
-    assert.equal(document.activeElement, null);
-    touch('touchmove', categories[0]);
-    assert.equal(click(categories[0]), true);
-});
-
-test('a drag can begin outside a category and cancellation or a delayed click clears its state', () => {
-    const { categories, touch, click, touchHandlers, cleanup } = touchMenu();
-    touch('touchstart', null);
-    touch('touchmove', { closest: () => categories[1] });
-    assert.equal(categories[1].classList.contains('is-touch-active'), true);
-    touchHandlers.touchcancel();
-    assert.equal(categories[1].classList.contains('is-touch-active'), false);
-
-    touch('touchstart', categories[0]);
-    touchHandlers.touchend();
-    cleanup();
-    assert.equal(click(categories[0]), false);
+    click();
+    assert.equal(details.open, true);
+    click();
+    assert.equal(details.open, false);
+    assert.equal(prevented, 2);
 });

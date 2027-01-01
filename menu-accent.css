@@ -10,7 +10,6 @@
     color: #d4af37 !important;
 }
 
-.main-nav li:hover > a,
 .main-nav li:focus-within > a,
 .main-nav li.is-current > a,
 .main-nav a[aria-current="page"] {
@@ -23,6 +22,8 @@
     border-radius: 0 0 12px 12px;
     scrollbar-color: #3b414a #1c2128;
     scrollbar-width: thin;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
 }
 
 .main-nav .dropdown-content::-webkit-scrollbar,
@@ -44,7 +45,6 @@
     color: #fff;
 }
 
-.main-nav .dropdown-content a:hover,
 .main-nav .dropdown-content a:focus-visible,
 .main-nav .dropdown-content a:active,
 .main-nav .dropdown-content a[aria-current="page"] {
@@ -56,6 +56,11 @@
     background: #1c2128;
     color: #d4af37;
     box-shadow: inset 0 0 0 1px #d4af37;
+}
+
+#mobileMenuOverlay {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
 }
 
 #mobileMenuOverlay .mobile-tile:focus-visible,
@@ -109,21 +114,6 @@
     transform-origin: left center;
 }
 
-.main-nav li > a:hover,
-.main-nav li > a:focus-visible,
-.main-nav li.is-current > a,
-.main-nav .dropdown-content a:hover,
-.main-nav .dropdown-content a:focus-visible,
-.main-nav .dropdown-content a:active,
-.main-nav .dropdown-content a[aria-current="page"],
-#mobileMenuOverlay .mobile-tile:focus-visible,
-#toc a:hover,
-#toc a:focus-visible,
-#toc a:active {
-    -webkit-text-stroke: 0.45px currentColor;
-    transform: scale(1.04);
-}
-
 #mobileMenuOverlay .mobile-tile {
     border-color: transparent;
     transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, background-color 0.16s ease, color 0.16s ease;
@@ -134,18 +124,35 @@
     padding: 20px;
 }
 
-#mobileMenuOverlay .mobile-tile.is-touch-active,
-#mobileMenuOverlay .mobile-tile:focus-visible {
-    position: relative;
-    z-index: 10;
+#mobileMenuOverlay .mobile-tile:active {
     background-color: #2d333b;
     color: #d4af37;
-    font-weight: 700;
-    box-shadow: 0 0 18px rgba(212, 175, 55, 0.55);
-    transform: scale(1.10);
+    box-shadow: 0 0 12px rgba(212, 175, 55, 0.4);
 }
 
 @media (hover: hover) and (pointer: fine) {
+    .main-nav li:hover > a {
+        color: #d4af37 !important;
+    }
+
+    .main-nav .dropdown-content a:hover {
+        background: #2d333b;
+        color: #d4af37;
+    }
+
+    .main-nav li > a:hover,
+    .main-nav li > a:focus-visible,
+    .main-nav li.is-current > a,
+    .main-nav .dropdown-content a:hover,
+    .main-nav .dropdown-content a:focus-visible,
+    .main-nav .dropdown-content a[aria-current="page"],
+    #mobileMenuOverlay .mobile-tile:focus-visible,
+    #toc a:hover,
+    #toc a:focus-visible {
+        -webkit-text-stroke: 0.45px currentColor;
+        transform: scale(1.04);
+    }
+
     #mobileMenuOverlay .mobile-tile:hover {
         position: relative;
         z-index: 10;
@@ -157,7 +164,6 @@
     }
 }
 
-#toc a:hover,
 #toc a:focus-visible,
 #toc a:active {
     text-decoration-color: #d4af37;
@@ -166,6 +172,11 @@
 
 /* Med muspekare ryms avsnittslistan på skärmen och rullar internt (hover-scroll). */
 @media (hover: hover) and (pointer: fine) {
+    #toc a:hover {
+        text-decoration-color: #d4af37;
+        text-decoration-thickness: 2px;
+    }
+
     .reading-room #toc[open] {
         max-height: calc(100vh - 140px);
         overflow: hidden auto;
