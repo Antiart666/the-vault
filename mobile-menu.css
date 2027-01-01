@@ -9,8 +9,7 @@
     }
 
     .main-nav {
-        /* Plats för den centrerade boken, så att rubriken inte skyms i startläget. */
-        min-height: 200px;
+        min-height: 80px;
         /* Ingen egen lagerkontext, så att bokens z-index gäller mot menyn. */
         position: relative !important;
         z-index: auto !important;
@@ -33,15 +32,9 @@
     .main-nav a.logo-link {
         position: fixed;
         top: 15px;
-        left: 50%;
-        transform: translateX(-50%);
+        left: 15px;
         z-index: 1000;
         background: transparent;
-    }
-
-    /* Behåll centreringen när plopp-effekten sätter transform. */
-    .main-nav a.logo-link:is(:hover, :active, :focus, .active, [aria-current="page"]) {
-        transform: translateX(-50%) scale(1.05);
     }
 
     .mobile-menu-btn {
