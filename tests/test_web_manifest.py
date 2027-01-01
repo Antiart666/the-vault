@@ -45,6 +45,8 @@ class WebManifestTests(unittest.TestCase):
         for path in ROOT.glob('*.html'):
             with self.subTest(page=path.name), path.open(encoding='utf-8') as page:
                 head = page.read(8192).split('</head>', 1)[0]
+                if head.strip() == f'google-site-verification: {path.name}':
+                    continue
                 for link in LINKS:
                     self.assertIn(link, head)
 
@@ -63,6 +65,8 @@ class WebManifestTests(unittest.TestCase):
         for path in ROOT.glob('*.html'):
             with self.subTest(page=path.name):
                 page = path.read_text(encoding='utf-8')
+                if page.strip() == f'google-site-verification: {path.name}':
+                    continue
                 self.assertIn('<footer class="vault-footer" id="vault-visitor-counter" hidden></footer>', page)
                 self.assertIn('<script defer src="visitor-counter.js?v=6"></script>', page)
 

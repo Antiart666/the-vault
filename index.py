@@ -16,6 +16,17 @@ VAULT_PASSWORD = '46275Thevault'
 ASSET_VERSION = 10
 # Sajtens live-adress (utan avslutande snedstreck); används i canonical, sitemap.xml och robots.txt.
 SITE_URL = 'https://the-vault-of-antichrister.vercel.app'
+AI_CRAWLERS = (
+    'GPTBot', 'ChatGPT-User', 'CCBot', 'anthropic-ai', 'ClaudeBot',
+    'Google-Extended', 'Applebot-Extended', 'Bytespider', 'FacebookBot',
+)
+AI_META = '<meta name="robots" content="noai, noimageai">'
+COPYRIGHT_META = '<meta name="copyright" content="© Antichrister / Antiart. All rights reserved.">'
+COPYRIGHT_FOOTER = (
+    '<footer id="vault-copyright" style="padding:12px 16px;text-align:center;'
+    'color:#c7bca9;background:rgba(13,17,23,.85);font:0.8rem Georgia,serif;">'
+    '© 2027 Antiart / Antichrister. All rights reserved. No AI training permitted.</footer>'
+)
 HOME_DESCRIPTION = ('The Vault of Antichrister – filmrecensioner, artiklar, intervjuer, uppsatser '
                     'och filmhistoria om skräck, exploitation och kultfilm.')
 OLD_LOGO = '<img src="logo.png" onclick="handleLogoClick()" class="vault-logo">'
@@ -934,13 +945,35 @@ def set_head_meta(page, title, description, canonical):
         head += f'    {tags}\n    '
     return head + separator + body
 
+def add_protection(page):
+    head, separator, body = page.partition('</head>')
+    if not separator or '</body>' not in body:
+        return page
+    tags = AI_META + '\n    ' + COPYRIGHT_META + '\n    '
+    head = head.replace(tags, '')
+    page = head + tags + separator + body
+    if 'id="vault-copyright"' not in page:
+        counter = '<footer class="vault-footer" id="vault-visitor-counter" hidden></footer>'
+        if counter in page:
+            page = page.replace(counter, counter + '\n    ' + COPYRIGHT_FOOTER, 1)
+        else:
+            page = page.replace('</body>', COPYRIGHT_FOOTER + '\n</body>', 1)
+    return page
+
+def robots_txt():
+    return ('User-agent: *\nAllow: /\n\n'
+            + ''.join(f'User-agent: {bot}\nDisallow: /\n\n' for bot in AI_CRAWLERS)
+            + f'Sitemap: {SITE_URL}/sitemap.xml\n')
+
 def apply_seo(public_pages, duplicates, directory='.'):
-    """Sätter title, description och canonical i alla sidor samt skriver robots.txt och sitemap.xml."""
+    """Uppdaterar sidmetadata, copyright, robots.txt och sitemap.xml."""
     pages = {}
     for name in sorted(os.listdir(directory)):
         if name.endswith('.html'):
             with open(os.path.join(directory, name), encoding='utf-8', errors='surrogateescape', newline='') as f:
-                pages[name] = f.read()
+                page = f.read()
+            if '</head>' in page and '</body>' in page:
+                pages[name] = page
 
     # Äldre varianter av en publik sida (samma rubrik) får canonical till den publika.
     def heading_key(page):
@@ -954,7 +987,7 @@ def apply_seo(public_pages, duplicates, directory='.'):
     for name, page in pages.items():
         target = duplicates.get(name) or (name if name in public_pages
                                           else by_heading.get(heading_key(page), name))
-        new = set_head_meta(page, *page_meta(name, page), page_url(target))
+        new = add_protection(set_head_meta(page, *page_meta(name, page), page_url(target)))
         if new != page:
             with open(os.path.join(directory, name), 'w', encoding='utf-8', errors='surrogateescape', newline='') as f:
                 f.write(new)
@@ -966,7 +999,7 @@ def apply_seo(public_pages, duplicates, directory='.'):
                 '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                 f'{urls}</urlset>\n')
     with open(os.path.join(directory, 'robots.txt'), 'w', encoding='utf-8') as f:
-        f.write(f'User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}/sitemap.xml\n')
+        f.write(robots_txt())
 
 def sync_page_assets(directory='.'):
     """Synkronisera navigering och resurser utan att skriva över sidornas innehåll."""
