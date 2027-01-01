@@ -21,6 +21,24 @@ class LinkParser(HTMLParser):
 
 
 class NavigationTests(unittest.TestCase):
+    def test_mobile_menu_items_have_fixed_equal_width(self):
+        css = (ROOT / 'mobile-menu.css').read_text(encoding='utf-8')
+        grid = re.search(r'#mobileMenuOverlay \.mobile-grid \{([^}]*)\}', css).group(1)
+        tiles = re.search(r'#mobileMenuOverlay \.mobile-tile \{([^}]*)\}', css).group(1)
+        self.assertIn('#mobileMenuOverlay .mobile-grid :is(a, button, li),', css)
+        for declaration in ('display: flex;', 'flex-direction: column;',
+                            'align-items: center;', 'gap: 12px;'):
+            self.assertIn(declaration, grid)
+        for declaration in ('display: flex;', 'align-items: center;',
+                            'justify-content: center;', 'width: 220px;',
+                            'min-width: 220px;', 'max-width: 220px;',
+                            'box-sizing: border-box;', 'text-align: center;'):
+            self.assertIn(declaration, tiles)
+        parser = LinkParser()
+        parser.feed(index.MOBILE_OVERLAY)
+        self.assertTrue(parser.links)
+        self.assertTrue(all('mobile-tile' in link.get('class', '').split() for link in parser.links))
+
     def test_mobile_logo_header_is_transparent_and_above_menu(self):
         mobile = (ROOT / 'mobile-menu.css').read_text(encoding='utf-8')
         accent = (ROOT / 'menu-accent.css').read_text(encoding='utf-8')
