@@ -13,7 +13,7 @@ CSV_FILE = 'Filmlista - Blad1.csv'
 PDF_INPUT = 'Pressklipp'
 VAULT_PASSWORD = '46275Thevault'
 # Räkna upp när menu-accent.css eller menu-active.js ändras (cache-busting).
-ASSET_VERSION = 13
+ASSET_VERSION = 14
 # Sajtens live-adress (utan avslutande snedstreck); används i canonical, sitemap.xml och robots.txt.
 SITE_URL = 'https://the-vault-of-antichrister.vercel.app'
 AI_CRAWLERS = (
@@ -38,9 +38,10 @@ FOOTER = (
 HOME_DESCRIPTION = ('The Vault of Antichrister – filmrecensioner, artiklar, intervjuer, uppsatser '
                     'och filmhistoria om skräck, exploitation och kultfilm.')
 OLD_LOGO = '<img src="logo.png" onclick="handleLogoClick()" class="vault-logo">'
-# Länken går till startsidan; på mobil öppnar handleLogoClick menyn i stället.
-LOGO_LINK = ('<a href="index.html" class="logo-link" aria-label="Startsida">'
+# Länken går till startsidan; på mobil styr den menyn.
+LOGO_LINK = ('<a href="index.html" class="logo-link" aria-label="Meny och startsida">'
              '<img src="logo.png" class="vault-logo" alt=""></a>')
+MOBILE_ONLY_LOGO = LOGO_LINK.replace('class="logo-link"', 'class="logo-link" data-mobile-only')
 INSTAGRAM_ICON = ('<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" '
                   'viewBox="0 0 24 24" fill="none" stroke="currentColor" '
                   'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" '
@@ -1022,8 +1023,22 @@ def sync_page_assets(directory='.'):
         nav = re.sub(rb'<li class="external-legacy">.*?</li>',
                      lambda _: legacy_external, nav, flags=re.DOTALL)
         nav = re.sub(rb'<button\b[^>]*class="mobile-menu-btn"[^>]*>.*?</button>', b'', nav, flags=re.DOTALL)
-        nav = re.sub(rb'<a href="index\.html" class="logo-link"[^>]*>.*?</a>',
-                     lambda _: LOGO_LINK.encode(), nav, flags=re.DOTALL)
+        logo = re.search(rb'<a href="index\.html" class="logo-link"[^>]*>.*?</a>', nav, re.DOTALL)
+        if logo:
+            image = re.search(rb'<img\b[^>]*>', logo.group())
+            replacement = (MOBILE_ONLY_LOGO if b'data-mobile-only' in logo.group() else LOGO_LINK).encode()
+            if image and b'onclick="goToRandom()"' in image.group():
+                replacement = replacement.replace(b'<img src="logo.png" class="vault-logo" alt="">', image.group())
+            nav = nav[:logo.start()] + replacement + nav[logo.end():]
+        else:
+            image = re.search(rb'<img\b(?=[^>]*class="[^"]*\bvault-logo\b)[^>]*>', nav)
+            if image:
+                existing = image.group().replace(b' hide-on-mobile', b'')
+                replacement = LOGO_LINK.encode().replace(b'<img src="logo.png" class="vault-logo" alt="">', existing)
+                nav = nav[:image.start()] + replacement + nav[image.end():]
+            else:
+                start = nav.find(b'>') + 1
+                nav = nav[:start] + MOBILE_ONLY_LOGO.encode() + nav[start:]
         if b'external-links' not in nav:
             if b'class="nav-links"' in nav:
                 addition = EXTERNAL_DESKTOP.encode()
@@ -1076,7 +1091,8 @@ def sync_page_assets(directory='.'):
         if not nav_end:
             desktop = ''.join(f'<li><a href="{html.escape(href, quote=True)}">{html.escape(label)}</a></li>'
                               for href, label in MOBILE_LINKS)
-            fallback = ('<nav class="main-nav fallback-nav"><ul>' + desktop + EXTERNAL_DESKTOP + '</ul></nav>').encode()
+            fallback = ('<nav class="main-nav fallback-nav">' + MOBILE_ONLY_LOGO
+                        + '<ul>' + desktop + EXTERNAL_DESKTOP + '</ul></nav>').encode()
             body = re.search(rb'<body\b[^>]*>', new, re.IGNORECASE)
             if not body:
                 raise ValueError(f'Missing body in {name}')

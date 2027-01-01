@@ -87,6 +87,10 @@
     height: auto;
 }
 
+.main-nav .logo-link[data-mobile-only] {
+    display: none;
+}
+
 .main-nav .nav-item {
     padding-left: 7px;
     padding-right: 7px;
@@ -133,12 +137,21 @@
     }
 
     .main-nav .logo-link {
+        display: block;
+        position: fixed;
         top: 15px;
         left: 15px;
+        pointer-events: auto;
+        cursor: pointer;
+    }
+
+    .main-nav .logo-link[data-mobile-only] {
+        display: block;
     }
 
     .main-nav .logo-link .vault-logo {
-        max-width: 117px;
+        max-width: 117px !important;
+        margin: 0 !important;
     }
 }
 

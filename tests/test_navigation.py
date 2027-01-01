@@ -75,6 +75,9 @@ class NavigationTests(unittest.TestCase):
                                 '<div class="external-standalone">' + dropdown
                                 + '</div><p>Artikel</p>'),
             'no-nav.html': '<p>Artikel</p>',
+            'random.html': ('<nav class="main-nav"><div class="nav-container">'
+                            '<img src="logo.png" onclick="goToRandom()" class="vault-logo hide-on-mobile">'
+                            '<ul class="nav-links"></ul></div></nav><p>Artikel</p>'),
         }
         with tempfile.TemporaryDirectory() as tmp:
             for name, contents in pages.items():
@@ -93,6 +96,9 @@ class NavigationTests(unittest.TestCase):
                     self.assertEqual(contents.count(index.MOBILE_BUTTON), 1)
                     self.assertNotIn('external-standalone', contents)
                     self.assertNotIn('external-legacy', contents)
+                    self.assertEqual(contents.count('class="logo-link"'), 1)
+            self.assertIn('onclick="goToRandom()"', first['random.html'])
+            self.assertNotIn('hide-on-mobile', first['random.html'])
 
     def test_published_mobile_menus_have_direct_external_links(self):
         pages = 0
@@ -110,6 +116,8 @@ class NavigationTests(unittest.TestCase):
                 self.assertNotIn('external-legacy', page)
                 nav = re.search(r'<nav class=["\']main-nav.*?</nav>', page, re.DOTALL).group()
                 self.assertNotIn('href="the_vault.html"', nav)
+                self.assertEqual(nav.count('class="logo-link"'), 1)
+                self.assertRegex(nav, r'<a href="index\.html" class="logo-link"[^>]*><img\b[^>]*class="vault-logo"')
                 parser = LinkParser()
                 parser.feed(index.MOBILE_OVERLAY)
                 hrefs = [link['href'] for link in parser.links]

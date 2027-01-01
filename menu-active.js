@@ -37,24 +37,64 @@ window.addEventListener('hashchange', updateCurrentMenuLinks);
 
 const mobileMenu = document.getElementById?.('mobileMenuOverlay');
 const mobileButton = document.querySelector?.('.mobile-menu-btn');
+const logoLink = document.querySelector?.('.main-nav .logo-link');
 const closeButton = mobileMenu?.querySelector?.('.close-menu');
 let previousOverflow = '';
+let menuTrigger = mobileButton;
+
+function updateLogoAccessibility() {
+    if (!logoLink) return;
+    if (window.innerWidth <= 1300) {
+        logoLink.setAttribute('role', 'button');
+        logoLink.setAttribute('aria-controls', 'mobileMenuOverlay');
+        logoLink.setAttribute('aria-expanded', String(mobileMenu.classList.contains('is-open')));
+        logoLink.setAttribute('aria-label', 'Meny');
+    } else {
+        logoLink.removeAttribute('role');
+        logoLink.removeAttribute('aria-controls');
+        logoLink.removeAttribute('aria-expanded');
+        logoLink.setAttribute('aria-label', 'Meny och startsida');
+    }
+}
 
 function closeMobileMenu(restoreFocus = false) {
     if (!mobileMenu?.classList.contains('is-open')) return;
     mobileMenu.classList.remove('is-open');
     mobileButton.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('mobile-menu-open');
     document.body.style.overflow = previousOverflow;
-    if (restoreFocus) mobileButton.focus();
+    updateLogoAccessibility();
+    if (restoreFocus) menuTrigger.focus();
 }
 
 if (mobileButton && closeButton) {
-    mobileButton.addEventListener('click', () => {
+    function openMobileMenu(trigger) {
+        menuTrigger = trigger;
         previousOverflow = document.body.style.overflow;
         mobileMenu.classList.add('is-open');
+        document.body.classList.add('mobile-menu-open');
         mobileButton.setAttribute('aria-expanded', 'true');
         document.body.style.overflow = 'hidden';
+        updateLogoAccessibility();
         closeButton.focus();
+    }
+    mobileButton.addEventListener('click', () => openMobileMenu(mobileButton));
+    logoLink?.addEventListener('click', event => {
+        if (window.innerWidth > 1300) {
+            if (event.target !== logoLink && event.target.hasAttribute('onclick')) event.preventDefault();
+            return;
+        }
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (mobileMenu.classList.contains('is-open')) closeMobileMenu(true);
+        else openMobileMenu(logoLink);
+    }, true);
+    logoLink?.addEventListener('keydown', event => {
+        if (window.innerWidth <= 1300 && event.key === ' ') {
+            event.preventDefault();
+            logoLink.click();
+        }
     });
     closeButton.addEventListener('click', () => closeMobileMenu(true));
     document.addEventListener('keydown', event => {
@@ -62,7 +102,9 @@ if (mobileButton && closeButton) {
     });
     window.addEventListener('resize', () => {
         if (window.innerWidth > 1300) closeMobileMenu();
+        updateLogoAccessibility();
     });
+    updateLogoAccessibility();
 }
 
 // Bakåtknappen kan återställa sidan med menyn öppen och scrollen låst (bfcache).

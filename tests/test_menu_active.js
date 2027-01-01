@@ -151,9 +151,9 @@ test('menu links navigate immediately and the overlay closes on back', () => {
     };
     const document = {
         querySelectorAll: () => [],
-        querySelector: () => button,
+        querySelector: selector => selector === '.mobile-menu-btn' ? button : null,
         getElementById: () => overlay,
-        body: { style: { overflow: '' } },
+        body: { style: { overflow: '' }, classList: { add() {}, remove() {} } },
         addEventListener: (name, fn) => { (handlers[name] ||= []).push(fn); },
     };
     const window = {
@@ -182,6 +182,78 @@ test('menu links navigate immediately and the overlay closes on back', () => {
     windowHandlers.pageshow({ persisted: true });
     assert.equal(classes.has('is-open'), false);
     assert.equal(document.body.style.overflow, '');
+});
+
+test('logo toggles the mobile menu on home and subpages without breaking desktop links', () => {
+    for (const url of ['https://example.test/', 'https://example.test/category.html']) {
+        const listeners = {};
+        const attrs = {};
+        const classes = new Set();
+        const bodyClasses = new Set();
+        let focused = false;
+        const close = { addEventListener() {}, focus() {} };
+        const logo = {
+            addEventListener: (name, fn) => { listeners[name] = fn; },
+            setAttribute: (name, value) => { attrs[name] = value; },
+            removeAttribute: name => { delete attrs[name]; },
+            focus() { focused = true; },
+            click() { listeners.click(event()); },
+        };
+        const button = { addEventListener() {}, setAttribute() {}, focus() {} };
+        const overlay = {
+            querySelector: () => close,
+            classList: {
+                contains: value => classes.has(value),
+                add: value => classes.add(value),
+                remove: value => classes.delete(value),
+            },
+        };
+        const body = {
+            style: { overflow: 'auto' },
+            classList: { add: value => bodyClasses.add(value), remove: value => bodyClasses.delete(value) },
+        };
+        const document = {
+            querySelectorAll: () => [],
+            querySelector: selector => selector === '.mobile-menu-btn' ? button : logo,
+            getElementById: () => overlay,
+            addEventListener() {},
+            body,
+        };
+        const window = { location: { href: url }, innerWidth: 390, addEventListener() {} };
+        const event = () => ({
+            target: { hasAttribute: () => true }, button: 0,
+            preventDefault() { this.prevented = true; },
+            stopPropagation() { this.stopped = true; },
+        });
+        vm.runInNewContext(script, { URL, window, document });
+        assert.equal(attrs.role, 'button');
+        const first = event();
+        listeners.click(first);
+        assert.equal(first.prevented, true);
+        assert.equal(first.stopped, true);
+        assert.equal(classes.has('is-open'), true);
+        assert.equal(bodyClasses.has('mobile-menu-open'), true);
+        assert.equal(attrs['aria-expanded'], 'true');
+        listeners.click(event());
+        assert.equal(classes.has('is-open'), false);
+        assert.equal(attrs['aria-expanded'], 'false');
+        assert.equal(body.style.overflow, 'auto');
+        assert.equal(focused, true);
+
+        const modified = event();
+        modified.ctrlKey = true;
+        listeners.click(modified);
+        assert.equal(modified.prevented, undefined);
+        window.innerWidth = 1440;
+        const desktop = event();
+        desktop.target.hasAttribute = () => false;
+        listeners.click(desktop);
+        assert.equal(desktop.prevented, undefined);
+        const randomLogo = event();
+        listeners.click(randomLogo);
+        assert.equal(randomLogo.prevented, true);
+        assert.equal(randomLogo.stopped, undefined);
+    }
 });
 
 test('a summary opens and closes on successive clicks', () => {
