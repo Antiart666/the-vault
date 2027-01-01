@@ -138,6 +138,7 @@ function updateHoverScroll(event) {
 
 const mobileCategorySelector = '#mobileMenuOverlay .mobile-tile:not([href="index.html"]):not([href="arkiv.html"]):not([href="the_vault.html"])';
 let mobileTouchPreview = null;
+let mobileTouchCleanup = null;
 
 function setMobileTouchPreview(category) {
     document.querySelectorAll(mobileCategorySelector).forEach(item => {
@@ -150,44 +151,57 @@ function setMobileTouchPreview(category) {
     });
 }
 
+function mobileCategoryAtTouch(event) {
+    const touch = event.touches[0];
+    return touch && document.elementFromPoint(touch.clientX, touch.clientY)?.closest?.(mobileCategorySelector) || null;
+}
+
 if (document.addEventListener) {
     document.addEventListener('pointermove', updateHoverScroll);
     document.addEventListener('pointerout', event => {
         if (!hoverScroll?.menu.contains(event.relatedTarget)) stopHoverScroll();
     });
-    document.addEventListener('pointerdown', stopHoverScroll); // länken ska ligga stilla under klicket
+    document.addEventListener('pointerdown', event => {
+        stopHoverScroll();
+        if (event.pointerType !== 'touch') mobileTouchPreview = null;
+    }); // länken ska ligga stilla under klicket
     document.addEventListener('mouseover', fitDropdown);
     document.addEventListener('focusin', fitDropdown);
     document.addEventListener('click', toggleDetails);
-    document.addEventListener('touchstart', event => {
-        const category = event.target.closest?.(mobileCategorySelector);
-        if (!category) {
-            mobileTouchPreview = null;
-            return;
-        }
+    const mobileGrid = document.querySelector?.('#mobileMenuOverlay .mobile-grid');
+    mobileGrid?.addEventListener('touchstart', event => {
+        clearTimeout(mobileTouchCleanup);
+        const category = mobileCategoryAtTouch(event);
         mobileTouchPreview = {
             category,
-            wasActive: category.classList.contains('is-touch-active'),
+            wasActive: category?.classList.contains('is-touch-active') || false,
             moved: false,
         };
         setMobileTouchPreview(category);
     }, { passive: true });
-    document.addEventListener('touchmove', event => {
+    mobileGrid?.addEventListener('touchmove', event => {
         if (!mobileTouchPreview) return;
-        const touch = event.touches[0];
-        const category = document.elementFromPoint(touch.clientX, touch.clientY)?.closest?.(mobileCategorySelector);
-        if (!category || category === mobileTouchPreview.category) return;
+        const category = mobileCategoryAtTouch(event);
+        if (category === mobileTouchPreview.category) return;
         mobileTouchPreview.category = category;
         mobileTouchPreview.wasActive = false;
         mobileTouchPreview.moved = true;
         setMobileTouchPreview(category);
     }, { passive: true });
+    mobileGrid?.addEventListener('touchend', () => {
+        mobileTouchCleanup = setTimeout(() => { mobileTouchPreview = null; }, 750);
+    }, { passive: true });
+    mobileGrid?.addEventListener('touchcancel', () => {
+        mobileTouchPreview = null;
+        setMobileTouchPreview(null);
+    }, { passive: true });
     document.addEventListener('click', event => {
         const category = event.target.closest?.(mobileCategorySelector);
-        if (!category || !mobileTouchPreview) return;
-        if (mobileTouchPreview.category !== category || !mobileTouchPreview.wasActive || mobileTouchPreview.moved) {
+        if (category && mobileTouchPreview &&
+            (mobileTouchPreview.category !== category || !mobileTouchPreview.wasActive || mobileTouchPreview.moved)) {
             event.preventDefault();
         }
+        clearTimeout(mobileTouchCleanup);
         mobileTouchPreview = null;
     });
 }

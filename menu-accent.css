@@ -58,9 +58,7 @@
     box-shadow: inset 0 0 0 1px #d4af37;
 }
 
-#mobileMenuOverlay .mobile-tile:hover,
 #mobileMenuOverlay .mobile-tile:focus-visible,
-#mobileMenuOverlay .mobile-tile:active,
 #mobileMenuOverlay .mobile-tile[aria-current="page"] {
     background: #2d333b;
     border-color: transparent;
@@ -118,11 +116,7 @@
 .main-nav .dropdown-content a:focus-visible,
 .main-nav .dropdown-content a:active,
 .main-nav .dropdown-content a[aria-current="page"],
-#mobileMenuOverlay .mobile-tile:hover,
 #mobileMenuOverlay .mobile-tile:focus-visible,
-#mobileMenuOverlay .mobile-tile:active,
-#mobileMenuOverlay .mobile-tile[aria-current="page"],
-#mobileMenuOverlay .mobile-tile.is-touch-active,
 #toc a:hover,
 #toc a:focus-visible,
 #toc a:active {
@@ -132,12 +126,35 @@
 
 #mobileMenuOverlay .mobile-tile {
     border-color: transparent;
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, background-color 0.16s ease, color 0.16s ease;
 }
 
-#mobileMenuOverlay .mobile-tile.is-touch-active {
+#mobileMenuOverlay .mobile-grid {
+    overflow: visible;
+    padding: 20px;
+}
+
+#mobileMenuOverlay .mobile-tile.is-touch-active,
+#mobileMenuOverlay .mobile-tile:focus-visible {
+    position: relative;
+    z-index: 10;
+    background-color: #2d333b;
     color: #d4af37;
     font-weight: 700;
-    transform: scale(1.06);
+    box-shadow: 0 0 18px rgba(212, 175, 55, 0.55);
+    transform: scale(1.10);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    #mobileMenuOverlay .mobile-tile:hover {
+        position: relative;
+        z-index: 10;
+        background-color: #2d333b;
+        color: #d4af37;
+        font-weight: 700;
+        box-shadow: 0 0 18px rgba(212, 175, 55, 0.55);
+        transform: scale(1.10);
+    }
 }
 
 #toc a:hover,
