@@ -9,9 +9,11 @@
     }
 
     .main-nav {
-        min-height: 80px;
-        position: relative;
-        z-index: 12001;
+        /* Plats för den centrerade boken, så att rubriken inte skyms i startläget. */
+        min-height: 200px;
+        /* Ingen egen lagerkontext, så att bokens z-index gäller mot menyn. */
+        position: relative !important;
+        z-index: auto !important;
         background: transparent !important;
         border: none !important;
         box-shadow: none;
@@ -28,12 +30,26 @@
         pointer-events: none;
     }
 
+    .main-nav a.logo-link {
+        position: fixed;
+        top: 15px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1000;
+        background: transparent;
+    }
+
+    /* Behåll centreringen när plopp-effekten sätter transform. */
+    .main-nav a.logo-link:is(:hover, :active, :focus, .active, [aria-current="page"]) {
+        transform: translateX(-50%) scale(1.05);
+    }
+
     .mobile-menu-btn {
         display: block;
         position: fixed;
         top: 16px;
         right: 16px;
-        z-index: 11000;
+        z-index: 899;
         min-width: 44px;
         min-height: 44px;
         padding: 10px 16px;
@@ -50,17 +66,17 @@
         flex-direction: column;
         position: fixed;
         inset: 0;
-        z-index: 12000;
+        z-index: 900;
         box-sizing: border-box;
         height: 100dvh;
-        overflow: hidden;
+        overflow-y: auto;
         overscroll-behavior: contain;
         background: #0d1117;
         padding: 234px 20px 24px;
     }
 
     #mobileMenuOverlay .close-menu {
-        position: absolute;
+        position: fixed;
         top: 16px;
         right: 16px;
         width: 44px;
@@ -77,10 +93,7 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        flex: 1;
-        min-height: 0;
-        overflow-y: auto;
-        overscroll-behavior: contain;
+        flex-shrink: 0;
         gap: 12px;
         padding: 8px 8px 12px;
     }

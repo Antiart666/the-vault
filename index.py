@@ -13,7 +13,7 @@ CSV_FILE = 'Filmlista - Blad1.csv'
 PDF_INPUT = 'Pressklipp'
 VAULT_PASSWORD = '46275Thevault'
 # Räkna upp när menyresurserna ändras (cache-busting).
-ASSET_VERSION = 15
+ASSET_VERSION = 16
 # Sajtens live-adress (utan avslutande snedstreck); används i canonical, sitemap.xml och robots.txt.
 SITE_URL = 'https://the-vault-of-antichrister.vercel.app'
 AI_CRAWLERS = (
@@ -55,7 +55,8 @@ EXTERNAL_LINKS = (
 )
 EXTERNAL_DESKTOP = ('<li class="nav-item external-links"><a href="#">Länkar ▼</a>'
                     '<div class="dropdown-content">' + EXTERNAL_LINKS + '</div></li>')
-EXTERNAL_MOBILE = EXTERNAL_LINKS.replace('<a href=', '<a class="mobile-tile" href=')
+EXTERNAL_MOBILE = (EXTERNAL_LINKS.replace('<a href=', '<a class="mobile-tile" href=')
+                   .replace('Instagram (@antichrister_antiart)', 'Instagram'))
 MOBILE_LINKS = (
     ('index.html', 'hem'),
     ('cat_recensioner.html', 'recensioner'),
