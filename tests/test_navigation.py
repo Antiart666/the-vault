@@ -21,6 +21,22 @@ class LinkParser(HTMLParser):
 
 
 class NavigationTests(unittest.TestCase):
+    def test_mobile_logo_header_is_transparent_and_above_menu(self):
+        mobile = (ROOT / 'mobile-menu.css').read_text(encoding='utf-8')
+        accent = (ROOT / 'menu-accent.css').read_text(encoding='utf-8')
+        nav = re.search(r'    \.main-nav \{([^}]*)\}', mobile).group(1)
+        container = re.search(r'    \.main-nav \.nav-container \{([^}]*)\}', mobile).group(1)
+        overlay = re.search(r'    #mobileMenuOverlay\.is-open \{([^}]*)\}', mobile).group(1)
+        logo = re.search(r'    \.main-nav \.logo-link \{([^}]*)\}', accent).group(1)
+        for rule in (nav, container):
+            self.assertRegex(rule, r'background:\s*transparent\b')
+            self.assertRegex(rule, r'border:\s*none\b')
+            self.assertRegex(rule, r'box-shadow:\s*none\b')
+        self.assertIn('position: fixed;', logo)
+        nav_z = int(re.search(r'z-index:\s*(\d+)', nav).group(1))
+        overlay_z = int(re.search(r'z-index:\s*(\d+)', overlay).group(1))
+        self.assertGreater(nav_z, overlay_z)
+
     def test_published_menus_load_current_accent_styles(self):
         pages_with_menu = 0
         for path in ROOT.glob('*.html'):

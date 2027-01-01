@@ -10,15 +10,21 @@
 
     .main-nav {
         min-height: 80px;
-    }
-
-    body.mobile-menu-open .main-nav {
         position: relative;
         z-index: 12001;
         background: transparent !important;
-        border-color: transparent !important;
+        border: none !important;
         box-shadow: none;
         backdrop-filter: none;
+    }
+
+    .main-nav .nav-container {
+        background: transparent;
+        border: none;
+        box-shadow: none;
+    }
+
+    body.mobile-menu-open .main-nav {
         pointer-events: none;
     }
 
