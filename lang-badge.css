@@ -1,0 +1,11 @@
+.lang-badge {
+  font-size: 0.7em;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+  color: #d4af37;
+  border: 1px solid rgba(212, 175, 55, 0.5);
+  border-radius: 3px;
+  padding: 1px 5px;
+  margin-left: 8px;
+  vertical-align: middle;
+}

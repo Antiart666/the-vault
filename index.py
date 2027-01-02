@@ -5,6 +5,7 @@ import csv
 import html
 from urllib.parse import quote
 from docx import Document
+from language_badges import sync_language_badges, without_badges
 
 # --- 1. KONFIGURATION ---
 SITE_NAME = "the vault of antichrister"
@@ -307,6 +308,7 @@ def make_unique_slug(base_slug, used_slugs):
         idx += 1
 
 def html_till_text(raw_html):
+    raw_html = without_badges(raw_html)
     cleaned = re.sub(r'<script.*?</script>', ' ', raw_html, flags=re.IGNORECASE | re.DOTALL)
     cleaned = re.sub(r'<style.*?</style>', ' ', cleaned, flags=re.IGNORECASE | re.DOTALL)
     cleaned = re.sub(r'<[^>]+>', '\n', cleaned)
@@ -339,7 +341,7 @@ def hamta_html_rader_och_titel(path, fallback_title):
     reading_room = hamta_reading_room_block(raw)
     h1_match = re.search(r'<h1[^>]*>(.*?)</h1>', reading_room, flags=re.IGNORECASE | re.DOTALL)
     if h1_match:
-        heading = re.sub(r'<[^>]+>', ' ', h1_match.group(1))
+        heading = re.sub(r'<[^>]+>', ' ', without_badges(h1_match.group(1)))
         parsed_title = normalize_title(html.unescape(heading).strip())
     else:
         parsed_title = ''
@@ -907,6 +909,7 @@ def page_url(fname):
     return f"{SITE_URL}/" if fname == 'index.html' else f"{SITE_URL}/{quote(fname)}"
 
 def html_text(fragment):
+    fragment = without_badges(fragment)
     fragment = re.sub(r'<(script|style|nav)\b.*?</\1>', ' ', fragment, flags=re.DOTALL | re.IGNORECASE)
     return ' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', fragment)).split())
 
@@ -1126,4 +1129,5 @@ if __name__ == "__main__":
     public_pages, duplicates = write_site()
     sync_page_assets()
     apply_seo(public_pages, duplicates)
+    sync_language_badges()
     print("✅ Uppdatering klar! Sidan är redo för Vercel.")
